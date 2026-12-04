@@ -153,3 +153,7 @@ full host-driven suite (tests, lint, types, OVS, live networking, and cleanup).
 | [Compatibility and versioning](docs/compatibility.md) | Versioned contracts (`v1alpha5` and runtime contracts) and migration notes |
 | [Development VM](docs/vm-environment.md) | Optional `Vagrantfile` setup, bundled networking tools, and VM checks |
 | [Glossary](GLOSSARY.md) | Canonical project terminology |
+
+## Papers
+
+- DOI: [`10.1109/NetSoft70012.2026.11603423`](https://doi.org/10.1109/NetSoft70012.2026.11603423)
