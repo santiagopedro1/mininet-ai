@@ -156,4 +156,6 @@ full host-driven suite (tests, lint, types, OVS, live networking, and cleanup).
 
 ## Papers
 
-- DOI: [`10.1109/NetSoft70012.2026.11603423`](https://doi.org/10.1109/NetSoft70012.2026.11603423)
+- **Mininet-AI: Emulating Network Agentic AI** — *2026 IEEE 12th International
+  Conference on Network Softwarization (NetSoft 2026)*.
+  DOI: [`10.1109/NetSoft70012.2026.11603423`](https://doi.org/10.1109/NetSoft70012.2026.11603423)
