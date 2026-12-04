@@ -1,4 +1,4 @@
-# Bounded-decision execution (incremental)
+# Bounded-decision execution
 
 Bounded decisions are a distinct execution kind, not a model-provider alias.
 They use a native System One `POST /v1/systemone` choice request and map exact
@@ -24,8 +24,9 @@ models, agents, and execution mechanisms.
 switch, `healthy` / `degraded` choices, and no action proposals. The Maintained
 Example declares a 5-second operational deadline, not a universal model-latency
 gate. Recovery/history behavior described below is historical regression
-coverage, not the initial live acceptance target. Deployed-runtime acceptance
-remains blocked; see the [final review](implementation/bounded-decision-final-review.md).
+coverage, not the initial live acceptance target. Deployed-runtime acceptance for the initial live H2O matrix is recorded in
+the [live H2O acceptance report](implementation/bounded-decision-live-h2o-acceptance.md);
+see also the [final review](implementation/bounded-decision-final-review.md).
 
 The initial runtime tracer bullet was limited to successful `no_action`.
 `install_recovery` now maps only to the compiled scenario's exact ordered

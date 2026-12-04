@@ -1,7 +1,9 @@
 # YAML authoring reference
 
-Use this reference when generating Mininet AI experiment YAML. The public
-contract is `mininet-ai/v1alpha4`; unknown fields are rejected.
+Use this reference when generating Mininet AI experiment YAML. The current
+public contract is `mininet-ai/v1alpha5` (which adds `execution`,
+`bounded-decision`, and `DecisionScenario` support); `v1alpha4` and compatible
+`v1alpha3` documents are also accepted, and unknown fields are rejected.
 
 Compatible `v1alpha3` source documents emit deprecation warnings and normalize
 to `v1alpha4` only under current validation rules. This applies to experiments
