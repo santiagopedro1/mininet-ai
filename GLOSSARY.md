@@ -82,6 +82,7 @@ The main purpose of a maintained example. One of: `feature demonstration`
 (showcases specific features), `realistic scenario` (a plausible research use
 case), or `both`.
 _Avoid_: objective, purpose, aim
+
 **Run Evidence**:
 The retained record of an experiment run's inputs, provenance, activity,
 measurements, and outcomes, including failures and known gaps.

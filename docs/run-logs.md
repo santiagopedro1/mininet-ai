@@ -1,9 +1,12 @@
 # Inspecting run results and logs
 
 Every live CLI run writes progress to `logs/run.log` in its run artifact
-directory (`/var/lib/mininet-ai/<run-id>/` for root; the effective user's local
-state directory otherwise). Select the parent with `run --results-dir ROOT`;
-`log_file` in an explicit `--storage-config FILE` overrides the log path.
+directory (`/var/lib/mininet-ai/<run-id>/` for root;
+`$XDG_STATE_HOME/mininet-ai/<run-id>/`, falling back to
+`~/.local/state/mininet-ai/<run-id>/`, otherwise). Select the parent with
+`run --results-dir ROOT`; `log_file` in an explicit `--storage-config FILE`
+overrides the log path. See [CLI and live control](cli.md#storage-configuration)
+for `storage.yaml` options.
 Logging does not require `--verbose`. Default stderr progress shows run
 milestones, applied network changes, and warnings/errors, not routine agent
 reasoning. `--verbose` adds invocation/model starts and completions,
@@ -215,10 +218,41 @@ launch capabilities require operator-prepared offline snapshots instead.
 Agent Sessions and Learned Memory are distinct from Run Evidence. Export does not
 reconstruct mutable learned-memory inputs used during reasoning.
 
+### Exporting runs
+
+To export a finalized run into a fresh bundle directory (create the parent
+directory first):
+
+```bash
+mkdir -p ./results
+mininet-ai export RUN_ID \
+  --destination ./results/RUN_ID \
+  --acknowledge-sensitive-data
+```
+
+Managed `export` refuses live/unfinalized runs and untracked writers (including
+Python agents, custom plugins/providers, and arbitrary `host.process.start`
+capabilities). For those runs and older data, stop all writers, preserve the
+source, prepare consistent private **offline snapshots on local storage**, then
+use `export-offline`:
+
+```bash
+mininet-ai export-offline RUN_ID \
+  --ledger-db /local/snapshot/ledger.sqlite3 \
+  --shared-state-db /local/snapshot/shared-state.sqlite3 \
+  --log-file /local/snapshot/run.log \
+  --artifacts-dir /local/snapshot/artifacts \
+  --destination ./results/RUN_ID \
+  --acknowledge-sensitive-data \
+  --acknowledge-offline-consistency
+```
+
 `export` and `export-offline` require `--acknowledge-sensitive-data`, a run ID,
 and an exact new `--destination` whose parent already exists. Offline mode also
-requires `--acknowledge-offline-consistency` and at least one explicit source.
-It records operator-supplied provenance rather than claiming managed verification.
+requires `--acknowledge-offline-consistency` and at least one explicit source
+(omitted sources are marked missing). It records operator-supplied provenance
+rather than claiming managed verification. Never blindly copy an active SQLite
+database, merge memory stores, or `chown` existing data automatically.
 
 For bounded-decision runs, the ledger's existing envelope is unchanged: consumers
 must inspect the nested `mininet-ai/agent-execution/v1alpha1` discriminator and
