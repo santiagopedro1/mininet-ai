@@ -1,0 +1,291 @@
+apiVersion: mininet-ai/v1alpha5
+kind: Experiment
+metadata:
+  name: usecase-a-distributed-n5
+  description: Agentic fault mitigation (distributed coordination) on an N=5 switch
+    mesh (diameter ~ N/4).
+substrate:
+  driver: mininet-ovs
+  topology:
+    addressing:
+      ipv4:
+        subnet: 10.64.0.0/16
+    resources:
+    - name: network
+      kind: network
+    - name: h1
+      kind: host
+      parent: network
+      interfaces:
+      - name: h1-eth0
+        ipv4: 10.64.0.1/16
+        mac: 02:00:00:00:00:01
+    - name: h2
+      kind: host
+      parent: network
+      interfaces:
+      - name: h2-eth0
+        ipv4: 10.64.0.2/16
+        mac: 02:00:00:00:00:02
+    - name: s1
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: s1-eth1
+        number: 1
+      - name: s1-eth2
+        number: 2
+      - name: s1-eth3
+        number: 3
+    - name: s2
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: s2-eth1
+        number: 1
+      - name: s2-eth2
+        number: 2
+      - name: s2-eth3
+        number: 3
+    - name: s3
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: s3-eth1
+        number: 1
+      - name: s3-eth2
+        number: 2
+    - name: s4
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: s4-eth1
+        number: 1
+      - name: s4-eth2
+        number: 2
+    - name: s5
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: s5-eth1
+        number: 1
+      - name: s5-eth2
+        number: 2
+      - name: s5-eth3
+        number: 3
+      - name: s5-eth4
+        number: 4
+    links:
+    - name: s1--s2
+      endpoints:
+      - node: s1
+        adapter: s1-eth1
+      - node: s2
+        adapter: s2-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: s2--s3
+      endpoints:
+      - node: s2
+        adapter: s2-eth2
+      - node: s3
+        adapter: s3-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: s3--s4
+      endpoints:
+      - node: s3
+        adapter: s3-eth2
+      - node: s4
+        adapter: s4-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: s1--s5
+      endpoints:
+      - node: s1
+        adapter: s1-eth2
+      - node: s5
+        adapter: s5-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: s2--s5
+      endpoints:
+      - node: s2
+        adapter: s2-eth3
+      - node: s5
+        adapter: s5-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: s4--s5
+      endpoints:
+      - node: s4
+        adapter: s4-eth2
+      - node: s5
+        adapter: s5-eth3
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: h1--s1
+      endpoints:
+      - node: h1
+        adapter: h1-eth0
+      - node: s1
+        adapter: s1-eth3
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: h2--s5
+      endpoints:
+      - node: h2
+        adapter: h2-eth0
+      - node: s5
+        adapter: s5-eth4
+      bandwidth: 100.0
+      maxQueueSize: 100
+blueprints:
+- apiVersion: mininet-ai/v1alpha5
+  kind: AgentBlueprint
+  metadata:
+    name: distributed-switch-mitigator
+    description: Switch-scoped fault-mitigation agent (distributed mode).
+  implementation:
+    type: python
+    entrypoint: mininet_ai.agents.agno.ollama_factory:create_deterministic_prompt_parsed_agent
+  model:
+    provider: ollama
+    name: llama3.1:8b
+    parameters:
+      host: http://localhost:11434
+  reasoning:
+    timeout: 120s
+    instructions: 'You are a local switch fault-mitigation agent in a distributed
+      peer-to-peer coordination architecture. A physical link attached to your switch
+      (targets[0]) has failed. Inspect your local switch observations (ovs.port-state,
+      openflow.flows, topology.neighbors) and the fault event in intent. Select the
+      active alternate neighbor port from candidateDetours whose port state is not
+      down and install the priority-200 failover rule on targets[0] via capability
+      ''openflow.flow.install'' with arguments {cookie, table, priority, match, actions}.
+      If intent.mode is ''distributed-initiator'' and peerDelegation is present, you
+      MUST also include one DelegationProposal in delegations targeting peerDelegation.targetAgentId
+      (an authorized peer in coordination.allowedDestinations) with id peerDelegation.delegationId
+      and intent equal to peerDelegation.delegatedIntent verbatim. If intent.mode
+      is ''distributed-peer'', return delegations: []. Return JSON matching AgentResponse
+      only (never tool calls) with a concise non-empty message, sharedStateUpdates:
+      [], and metadata: {}.'
+capabilityDefinitions:
+- apiVersion: mininet-ai/v1alpha5
+  kind: Capability
+  metadata:
+    name: openflow.flow.install
+    description: Install a detour OpenFlow 1.3 forwarding entry on a switch.
+  targets:
+  - switch
+  layers:
+  - control
+  - data
+  effects:
+  - dataplane.write
+  input-schema:
+    type: object
+    required:
+    - match
+    - actions
+    properties:
+      cookie:
+        type:
+        - string
+        - integer
+      table:
+        type: integer
+        minimum: 0
+        maximum: 254
+      priority:
+        type: integer
+        minimum: 0
+        maximum: 65535
+      idleTimeout:
+        type: integer
+        minimum: 0
+        maximum: 65535
+      hardTimeout:
+        type: integer
+        minimum: 0
+        maximum: 65535
+      match:
+        oneOf:
+        - type: string
+          minLength: 1
+        - type: object
+          additionalProperties:
+            type:
+            - string
+            - integer
+            - boolean
+      actions:
+        type: string
+        minLength: 1
+    additionalProperties: false
+  output-schema:
+    type: object
+  provider: substrate.action
+agents:
+- name: switch-agent
+  blueprint: distributed-switch-mitigator
+  placement:
+    layer: data
+    targets:
+      kind: switch
+      names:
+      - s1
+      - s2
+      - s3
+      - s4
+      - s5
+    cardinality: per-target
+    runtime: device-sidecar
+  capabilities:
+  - openflow.flow.install
+  observe:
+  - ovs.port-state
+  - openflow.flows
+  - topology.neighbors
+  triggers:
+  - type: manual
+    name: fault-event
+  - type: event
+    name: port-down
+    event: port.down
+    source: telemetry
+  execution:
+    maxConcurrency: 1
+    queueCapacity: 64
+    overflow: reject
+    actionTimeout: 15s
+coordination:
+  mode: distributed
+  peers: topology-neighbors
+policies:
+  conflicting-actions: serialize
+  require-postcondition-check: false
+resourceLimits:
+  max-instances: 256
+  max-concurrent-invocations: 32
+  max-queued-events: 4096

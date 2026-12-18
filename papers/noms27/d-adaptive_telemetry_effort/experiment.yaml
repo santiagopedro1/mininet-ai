@@ -1,0 +1,114 @@
+apiVersion: mininet-ai/v1alpha5
+kind: Experiment
+metadata:
+  name: usecase-d-telemetry-250ms
+  description: 'Adaptive telemetry effort: periodic ovs.port-state sampling every
+    250ms with latest-value aggregation.'
+substrate:
+  driver: mininet-ovs
+  topology:
+    addressing:
+      ipv4:
+        subnet: 10.64.0.0/24
+    resources:
+    - name: network
+      kind: network
+    - name: s1
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: s1-eth1
+        number: 1
+      - name: s1-eth2
+        number: 2
+    - name: h1
+      kind: host
+      parent: network
+      interfaces:
+      - name: h1-eth0
+        ipv4: 10.64.0.1/24
+        mac: 02:00:00:00:00:01
+    - name: h2
+      kind: host
+      parent: network
+      interfaces:
+      - name: h2-eth0
+        ipv4: 10.64.0.2/24
+        mac: 02:00:00:00:00:02
+    links:
+    - name: h1--s1
+      endpoints:
+      - node: h1
+        adapter: h1-eth0
+      - node: s1
+        adapter: s1-eth1
+      bandwidth: 100.0
+    - name: s1--h2
+      endpoints:
+      - node: s1
+        adapter: s1-eth2
+      - node: h2
+        adapter: h2-eth0
+      bandwidth: 100.0
+blueprints:
+- apiVersion: mininet-ai/v1alpha5
+  kind: AgentBlueprint
+  metadata:
+    name: port-state-monitor
+    description: Passive switch-agent sampling ovs.port-state via TelemetryPipeline
+      without LLM inference.
+  implementation:
+    type: declarative
+  model:
+    provider: mock
+    name: deterministic
+    parameters:
+      response:
+        message: Port-state telemetry monitor ready.
+        proposals: []
+        delegations: []
+        sharedStateUpdates: []
+        metadata: {}
+      usage: {}
+capabilityDefinitions: []
+agents:
+- name: switch-agent
+  blueprint: port-state-monitor
+  placement:
+    layer: data
+    targets:
+      kind: switch
+      names:
+      - s1
+    cardinality: per-target
+    runtime: device-sidecar
+  capabilities: []
+  observe:
+  - ovs.port-state
+  triggers:
+  - type: manual
+    name: inspect
+  observationPolicies:
+  - observation: ovs.port-state
+    every: 250ms
+    window: 250ms
+    aggregation: latest
+    detectors: []
+  execution:
+    maxConcurrency: 1
+    queueCapacity: 64
+    overflow: coalesce
+    actionTimeout: 5s
+coordination:
+  mode: independent
+policies:
+  conflicting-actions: reject
+  require-postcondition-check: false
+resourceLimits:
+  max-instances: 16
+  max-concurrent-invocations: 4
+  max-queued-events: 65536

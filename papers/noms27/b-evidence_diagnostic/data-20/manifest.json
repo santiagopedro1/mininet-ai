@@ -1,0 +1,562 @@
+[
+  {
+    "id": "sample_001",
+    "file": "logs/sample_001.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_002",
+    "file": "logs/sample_002.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s1",
+    "interface": null
+  },
+  {
+    "id": "sample_003",
+    "file": "logs/sample_003.json",
+    "label": "capacity_issue",
+    "switch": "s1",
+    "interface": "s1eth2"
+  },
+  {
+    "id": "sample_004",
+    "file": "logs/sample_004.json",
+    "label": "interface_down",
+    "switch": "s1",
+    "interface": "s1eth2"
+  },
+  {
+    "id": "sample_005",
+    "file": "logs/sample_005.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_006",
+    "file": "logs/sample_006.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s2",
+    "interface": null
+  },
+  {
+    "id": "sample_007",
+    "file": "logs/sample_007.json",
+    "label": "capacity_issue",
+    "switch": "s2",
+    "interface": "s2eth2"
+  },
+  {
+    "id": "sample_008",
+    "file": "logs/sample_008.json",
+    "label": "interface_down",
+    "switch": "s2",
+    "interface": "s2eth2"
+  },
+  {
+    "id": "sample_009",
+    "file": "logs/sample_009.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_010",
+    "file": "logs/sample_010.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s3",
+    "interface": null
+  },
+  {
+    "id": "sample_011",
+    "file": "logs/sample_011.json",
+    "label": "capacity_issue",
+    "switch": "s3",
+    "interface": "s3eth2"
+  },
+  {
+    "id": "sample_012",
+    "file": "logs/sample_012.json",
+    "label": "interface_down",
+    "switch": "s3",
+    "interface": "s3eth2"
+  },
+  {
+    "id": "sample_013",
+    "file": "logs/sample_013.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_014",
+    "file": "logs/sample_014.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s4",
+    "interface": null
+  },
+  {
+    "id": "sample_015",
+    "file": "logs/sample_015.json",
+    "label": "capacity_issue",
+    "switch": "s4",
+    "interface": "s4eth2"
+  },
+  {
+    "id": "sample_016",
+    "file": "logs/sample_016.json",
+    "label": "interface_down",
+    "switch": "s4",
+    "interface": "s4eth2"
+  },
+  {
+    "id": "sample_017",
+    "file": "logs/sample_017.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_018",
+    "file": "logs/sample_018.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s5",
+    "interface": null
+  },
+  {
+    "id": "sample_019",
+    "file": "logs/sample_019.json",
+    "label": "capacity_issue",
+    "switch": "s5",
+    "interface": "s5eth2"
+  },
+  {
+    "id": "sample_020",
+    "file": "logs/sample_020.json",
+    "label": "interface_down",
+    "switch": "s5",
+    "interface": "s5eth2"
+  },
+  {
+    "id": "sample_021",
+    "file": "logs/sample_021.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_022",
+    "file": "logs/sample_022.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s6",
+    "interface": null
+  },
+  {
+    "id": "sample_023",
+    "file": "logs/sample_023.json",
+    "label": "capacity_issue",
+    "switch": "s6",
+    "interface": "s6eth2"
+  },
+  {
+    "id": "sample_024",
+    "file": "logs/sample_024.json",
+    "label": "interface_down",
+    "switch": "s6",
+    "interface": "s6eth2"
+  },
+  {
+    "id": "sample_025",
+    "file": "logs/sample_025.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_026",
+    "file": "logs/sample_026.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s7",
+    "interface": null
+  },
+  {
+    "id": "sample_027",
+    "file": "logs/sample_027.json",
+    "label": "capacity_issue",
+    "switch": "s7",
+    "interface": "s7eth2"
+  },
+  {
+    "id": "sample_028",
+    "file": "logs/sample_028.json",
+    "label": "interface_down",
+    "switch": "s7",
+    "interface": "s7eth2"
+  },
+  {
+    "id": "sample_029",
+    "file": "logs/sample_029.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_030",
+    "file": "logs/sample_030.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s8",
+    "interface": null
+  },
+  {
+    "id": "sample_031",
+    "file": "logs/sample_031.json",
+    "label": "capacity_issue",
+    "switch": "s8",
+    "interface": "s8eth2"
+  },
+  {
+    "id": "sample_032",
+    "file": "logs/sample_032.json",
+    "label": "interface_down",
+    "switch": "s8",
+    "interface": "s8eth2"
+  },
+  {
+    "id": "sample_033",
+    "file": "logs/sample_033.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_034",
+    "file": "logs/sample_034.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s9",
+    "interface": null
+  },
+  {
+    "id": "sample_035",
+    "file": "logs/sample_035.json",
+    "label": "capacity_issue",
+    "switch": "s9",
+    "interface": "s9eth2"
+  },
+  {
+    "id": "sample_036",
+    "file": "logs/sample_036.json",
+    "label": "interface_down",
+    "switch": "s9",
+    "interface": "s9eth2"
+  },
+  {
+    "id": "sample_037",
+    "file": "logs/sample_037.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_038",
+    "file": "logs/sample_038.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s10",
+    "interface": null
+  },
+  {
+    "id": "sample_039",
+    "file": "logs/sample_039.json",
+    "label": "capacity_issue",
+    "switch": "s10",
+    "interface": "s10eth2"
+  },
+  {
+    "id": "sample_040",
+    "file": "logs/sample_040.json",
+    "label": "interface_down",
+    "switch": "s10",
+    "interface": "s10eth2"
+  },
+  {
+    "id": "sample_041",
+    "file": "logs/sample_041.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_042",
+    "file": "logs/sample_042.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s11",
+    "interface": null
+  },
+  {
+    "id": "sample_043",
+    "file": "logs/sample_043.json",
+    "label": "capacity_issue",
+    "switch": "s11",
+    "interface": "s11eth2"
+  },
+  {
+    "id": "sample_044",
+    "file": "logs/sample_044.json",
+    "label": "interface_down",
+    "switch": "s11",
+    "interface": "s11eth2"
+  },
+  {
+    "id": "sample_045",
+    "file": "logs/sample_045.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_046",
+    "file": "logs/sample_046.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s12",
+    "interface": null
+  },
+  {
+    "id": "sample_047",
+    "file": "logs/sample_047.json",
+    "label": "capacity_issue",
+    "switch": "s12",
+    "interface": "s12eth2"
+  },
+  {
+    "id": "sample_048",
+    "file": "logs/sample_048.json",
+    "label": "interface_down",
+    "switch": "s12",
+    "interface": "s12eth2"
+  },
+  {
+    "id": "sample_049",
+    "file": "logs/sample_049.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_050",
+    "file": "logs/sample_050.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s13",
+    "interface": null
+  },
+  {
+    "id": "sample_051",
+    "file": "logs/sample_051.json",
+    "label": "capacity_issue",
+    "switch": "s13",
+    "interface": "s13eth2"
+  },
+  {
+    "id": "sample_052",
+    "file": "logs/sample_052.json",
+    "label": "interface_down",
+    "switch": "s13",
+    "interface": "s13eth2"
+  },
+  {
+    "id": "sample_053",
+    "file": "logs/sample_053.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_054",
+    "file": "logs/sample_054.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s14",
+    "interface": null
+  },
+  {
+    "id": "sample_055",
+    "file": "logs/sample_055.json",
+    "label": "capacity_issue",
+    "switch": "s14",
+    "interface": "s14eth2"
+  },
+  {
+    "id": "sample_056",
+    "file": "logs/sample_056.json",
+    "label": "interface_down",
+    "switch": "s14",
+    "interface": "s14eth2"
+  },
+  {
+    "id": "sample_057",
+    "file": "logs/sample_057.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_058",
+    "file": "logs/sample_058.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s15",
+    "interface": null
+  },
+  {
+    "id": "sample_059",
+    "file": "logs/sample_059.json",
+    "label": "capacity_issue",
+    "switch": "s15",
+    "interface": "s15eth2"
+  },
+  {
+    "id": "sample_060",
+    "file": "logs/sample_060.json",
+    "label": "interface_down",
+    "switch": "s15",
+    "interface": "s15eth2"
+  },
+  {
+    "id": "sample_061",
+    "file": "logs/sample_061.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_062",
+    "file": "logs/sample_062.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s16",
+    "interface": null
+  },
+  {
+    "id": "sample_063",
+    "file": "logs/sample_063.json",
+    "label": "capacity_issue",
+    "switch": "s16",
+    "interface": "s16eth2"
+  },
+  {
+    "id": "sample_064",
+    "file": "logs/sample_064.json",
+    "label": "interface_down",
+    "switch": "s16",
+    "interface": "s16eth2"
+  },
+  {
+    "id": "sample_065",
+    "file": "logs/sample_065.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_066",
+    "file": "logs/sample_066.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s17",
+    "interface": null
+  },
+  {
+    "id": "sample_067",
+    "file": "logs/sample_067.json",
+    "label": "capacity_issue",
+    "switch": "s17",
+    "interface": "s17eth2"
+  },
+  {
+    "id": "sample_068",
+    "file": "logs/sample_068.json",
+    "label": "interface_down",
+    "switch": "s17",
+    "interface": "s17eth2"
+  },
+  {
+    "id": "sample_069",
+    "file": "logs/sample_069.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_070",
+    "file": "logs/sample_070.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s18",
+    "interface": null
+  },
+  {
+    "id": "sample_071",
+    "file": "logs/sample_071.json",
+    "label": "capacity_issue",
+    "switch": "s18",
+    "interface": "s18eth2"
+  },
+  {
+    "id": "sample_072",
+    "file": "logs/sample_072.json",
+    "label": "interface_down",
+    "switch": "s18",
+    "interface": "s18eth2"
+  },
+  {
+    "id": "sample_073",
+    "file": "logs/sample_073.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_074",
+    "file": "logs/sample_074.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s19",
+    "interface": null
+  },
+  {
+    "id": "sample_075",
+    "file": "logs/sample_075.json",
+    "label": "capacity_issue",
+    "switch": "s19",
+    "interface": "s19eth2"
+  },
+  {
+    "id": "sample_076",
+    "file": "logs/sample_076.json",
+    "label": "interface_down",
+    "switch": "s19",
+    "interface": "s19eth2"
+  },
+  {
+    "id": "sample_077",
+    "file": "logs/sample_077.json",
+    "label": "no_error",
+    "switch": null,
+    "interface": null
+  },
+  {
+    "id": "sample_078",
+    "file": "logs/sample_078.json",
+    "label": "invalid_forwarding_rule",
+    "switch": "s20",
+    "interface": null
+  },
+  {
+    "id": "sample_079",
+    "file": "logs/sample_079.json",
+    "label": "capacity_issue",
+    "switch": "s20",
+    "interface": "s20eth2"
+  },
+  {
+    "id": "sample_080",
+    "file": "logs/sample_080.json",
+    "label": "interface_down",
+    "switch": "s20",
+    "interface": "s20eth2"
+  }
+]

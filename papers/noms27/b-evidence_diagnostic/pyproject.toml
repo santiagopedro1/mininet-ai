@@ -1,0 +1,21 @@
+[project]
+name = "noms27"
+version = "0.1.0"
+description = "Reproducible two-model network fault diagnosis experiments"
+readme = "README.md"
+authors = [
+    { name = "Pedro Santiago", email = "santiagopedrodev@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[project.optional-dependencies]
+agno = ["agno>=2.9,<3", "ollama>=0.6,<1", "openai>=2,<3"]
+plots = ["matplotlib>=3.10,<4"]
+
+[project.scripts]
+noms27 = "noms27:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"

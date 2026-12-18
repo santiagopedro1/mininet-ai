@@ -1,0 +1,1138 @@
+{
+  "schema_version": 2,
+  "measurement": "Three consecutive 10-second windows; all rates in Mbps. States apply only within their window; no inter-window buffering. Highest priority matching rule wins; a missing match drops traffic. Queues share the egress port; service is limited first by queue, then port. Rates use proportional integer-Mbps allocation. Classify any fault in any window.",
+  "topology": [
+    "source->s1eth1",
+    "s1eth2->s2eth1",
+    "s2eth2->s3eth1",
+    "s3eth2->sink",
+    "s1eth3->collector",
+    "s2eth3->collector",
+    "s3eth3->collector"
+  ],
+  "traffic_intent": [
+    {
+      "flow_id": "flow1",
+      "destination": "sink",
+      "expected_path": [
+        "s1eth1->s1eth2",
+        "s2eth1->s2eth2",
+        "s3eth1->s3eth2"
+      ]
+    },
+    {
+      "flow_id": "flow2",
+      "destination": "sink",
+      "expected_path": [
+        "s1eth1->s1eth2",
+        "s2eth1->s2eth2",
+        "s3eth1->s3eth2"
+      ]
+    },
+    {
+      "flow_id": "flow3",
+      "destination": "sink",
+      "expected_path": [
+        "s1eth1->s1eth2",
+        "s2eth1->s2eth2",
+        "s3eth1->s3eth2"
+      ]
+    }
+  ],
+  "switches": [
+    {
+      "name": "s1",
+      "forwarding_rules": [
+        {
+          "id": "s1-r1",
+          "priority": 100,
+          "match": {
+            "ingress": "s1eth1",
+            "flow_id": "flow1"
+          },
+          "action": "forward",
+          "egress": "s1eth2",
+          "queue": "q0",
+          "readable": "s1eth1->s1eth2: flow1 priority 100"
+        },
+        {
+          "id": "s1-r2",
+          "priority": 100,
+          "match": {
+            "ingress": "s1eth1",
+            "flow_id": "flow2"
+          },
+          "action": "forward",
+          "egress": "s1eth2",
+          "queue": "q0",
+          "readable": "s1eth1->s1eth2: flow2 priority 100"
+        },
+        {
+          "id": "s1-r3",
+          "priority": 100,
+          "match": {
+            "ingress": "s1eth1",
+            "flow_id": "flow3"
+          },
+          "action": "forward",
+          "egress": "s1eth2",
+          "queue": "q1",
+          "readable": "s1eth1->s1eth2: flow3 priority 100"
+        },
+        {
+          "id": "s1-r4",
+          "priority": 1,
+          "match": {
+            "ingress": "s1eth1",
+            "flow_id": "flow1"
+          },
+          "action": "drop",
+          "readable": "s1eth1->DROP: flow1 priority 1"
+        }
+      ],
+      "egress_capacity_mbps": 480,
+      "queue_service_limits_mbps": {
+        "q0": 120,
+        "q1": 480,
+        "q2": 1
+      }
+    },
+    {
+      "name": "s2",
+      "forwarding_rules": [
+        {
+          "id": "s2-r1",
+          "priority": 100,
+          "match": {
+            "ingress": "s2eth1",
+            "flow_id": "flow1"
+          },
+          "action": "forward",
+          "egress": "s2eth2",
+          "queue": "q0",
+          "readable": "s2eth1->s2eth2: flow1 priority 100"
+        },
+        {
+          "id": "s2-r2",
+          "priority": 100,
+          "match": {
+            "ingress": "s2eth1",
+            "flow_id": "flow2"
+          },
+          "action": "forward",
+          "egress": "s2eth2",
+          "queue": "q0",
+          "readable": "s2eth1->s2eth2: flow2 priority 100"
+        },
+        {
+          "id": "s2-r3",
+          "priority": 100,
+          "match": {
+            "ingress": "s2eth1",
+            "flow_id": "flow3"
+          },
+          "action": "forward",
+          "egress": "s2eth2",
+          "queue": "q1",
+          "readable": "s2eth1->s2eth2: flow3 priority 100"
+        },
+        {
+          "id": "s2-r4",
+          "priority": 1,
+          "match": {
+            "ingress": "s2eth1",
+            "flow_id": "flow1"
+          },
+          "action": "drop",
+          "readable": "s2eth1->DROP: flow1 priority 1"
+        }
+      ],
+      "egress_capacity_mbps": 480,
+      "queue_service_limits_mbps": {
+        "q0": 480,
+        "q1": 480,
+        "q2": 1
+      }
+    },
+    {
+      "name": "s3",
+      "forwarding_rules": [
+        {
+          "id": "s3-r1",
+          "priority": 100,
+          "match": {
+            "ingress": "s3eth1",
+            "flow_id": "flow1"
+          },
+          "action": "forward",
+          "egress": "s3eth2",
+          "queue": "q0",
+          "readable": "s3eth1->s3eth2: flow1 priority 100"
+        },
+        {
+          "id": "s3-r2",
+          "priority": 100,
+          "match": {
+            "ingress": "s3eth1",
+            "flow_id": "flow2"
+          },
+          "action": "forward",
+          "egress": "s3eth2",
+          "queue": "q0",
+          "readable": "s3eth1->s3eth2: flow2 priority 100"
+        },
+        {
+          "id": "s3-r3",
+          "priority": 100,
+          "match": {
+            "ingress": "s3eth1",
+            "flow_id": "flow3"
+          },
+          "action": "forward",
+          "egress": "s3eth2",
+          "queue": "q1",
+          "readable": "s3eth1->s3eth2: flow3 priority 100"
+        },
+        {
+          "id": "s3-r4",
+          "priority": 1,
+          "match": {
+            "ingress": "s3eth1",
+            "flow_id": "flow1"
+          },
+          "action": "drop",
+          "readable": "s3eth1->DROP: flow1 priority 1"
+        }
+      ],
+      "egress_capacity_mbps": 480,
+      "queue_service_limits_mbps": {
+        "q0": 480,
+        "q1": 480,
+        "q2": 1
+      }
+    }
+  ],
+  "telemetry_windows": [
+    {
+      "start_seconds": 0,
+      "duration_seconds": 10,
+      "source_offered_mbps": {
+        "flow1": 60,
+        "flow2": 36,
+        "flow3": 24
+      },
+      "sink_received_mbps": {
+        "flow1": 60,
+        "flow2": 36,
+        "flow3": 24
+      },
+      "switches": [
+        {
+          "name": "s1",
+          "interfaces": [
+            {
+              "name": "s1eth1",
+              "rx_mbps": 120,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s1eth2",
+              "rx_mbps": 0,
+              "tx_mbps": 120,
+              "offered_tx_mbps": 120,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s1eth3",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s1eth4",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "down",
+              "admin_state": "down",
+              "capacity_mbps": 480
+            }
+          ],
+          "queues": [
+            {
+              "id": "q0",
+              "interface": "s1eth2",
+              "service_limit_mbps": 120,
+              "offered_mbps": 96,
+              "tx_mbps": 96,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q1",
+              "interface": "s1eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 24,
+              "tx_mbps": 24,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q2",
+              "interface": "s1eth2",
+              "service_limit_mbps": 1,
+              "offered_mbps": 0,
+              "tx_mbps": 0,
+              "dropped_mbps": 0
+            }
+          ],
+          "flows": [
+            {
+              "flow_id": "flow1",
+              "rx_mbps": 60,
+              "selected_rule_id": "s1-r1",
+              "egress": "s1eth2",
+              "forwarded_mbps": 60,
+              "dropped_mbps": 0,
+              "readable": "s1eth1->s1eth2: 60 Mbps (received 60 Mbps)"
+            },
+            {
+              "flow_id": "flow2",
+              "rx_mbps": 36,
+              "selected_rule_id": "s1-r2",
+              "egress": "s1eth2",
+              "forwarded_mbps": 36,
+              "dropped_mbps": 0,
+              "readable": "s1eth1->s1eth2: 36 Mbps (received 36 Mbps)"
+            },
+            {
+              "flow_id": "flow3",
+              "rx_mbps": 24,
+              "selected_rule_id": "s1-r3",
+              "egress": "s1eth2",
+              "forwarded_mbps": 24,
+              "dropped_mbps": 0,
+              "readable": "s1eth1->s1eth2: 24 Mbps (received 24 Mbps)"
+            }
+          ],
+          "unmatched_ingress_mbps": 0
+        },
+        {
+          "name": "s2",
+          "interfaces": [
+            {
+              "name": "s2eth1",
+              "rx_mbps": 120,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s2eth2",
+              "rx_mbps": 0,
+              "tx_mbps": 120,
+              "offered_tx_mbps": 120,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s2eth3",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s2eth4",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "down",
+              "admin_state": "down",
+              "capacity_mbps": 480
+            }
+          ],
+          "queues": [
+            {
+              "id": "q0",
+              "interface": "s2eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 96,
+              "tx_mbps": 96,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q1",
+              "interface": "s2eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 24,
+              "tx_mbps": 24,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q2",
+              "interface": "s2eth2",
+              "service_limit_mbps": 1,
+              "offered_mbps": 0,
+              "tx_mbps": 0,
+              "dropped_mbps": 0
+            }
+          ],
+          "flows": [
+            {
+              "flow_id": "flow1",
+              "rx_mbps": 60,
+              "selected_rule_id": "s2-r1",
+              "egress": "s2eth2",
+              "forwarded_mbps": 60,
+              "dropped_mbps": 0,
+              "readable": "s2eth1->s2eth2: 60 Mbps (received 60 Mbps)"
+            },
+            {
+              "flow_id": "flow2",
+              "rx_mbps": 36,
+              "selected_rule_id": "s2-r2",
+              "egress": "s2eth2",
+              "forwarded_mbps": 36,
+              "dropped_mbps": 0,
+              "readable": "s2eth1->s2eth2: 36 Mbps (received 36 Mbps)"
+            },
+            {
+              "flow_id": "flow3",
+              "rx_mbps": 24,
+              "selected_rule_id": "s2-r3",
+              "egress": "s2eth2",
+              "forwarded_mbps": 24,
+              "dropped_mbps": 0,
+              "readable": "s2eth1->s2eth2: 24 Mbps (received 24 Mbps)"
+            }
+          ],
+          "unmatched_ingress_mbps": 0
+        },
+        {
+          "name": "s3",
+          "interfaces": [
+            {
+              "name": "s3eth1",
+              "rx_mbps": 120,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s3eth2",
+              "rx_mbps": 0,
+              "tx_mbps": 120,
+              "offered_tx_mbps": 120,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s3eth3",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s3eth4",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "down",
+              "admin_state": "down",
+              "capacity_mbps": 480
+            }
+          ],
+          "queues": [
+            {
+              "id": "q0",
+              "interface": "s3eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 96,
+              "tx_mbps": 96,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q1",
+              "interface": "s3eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 24,
+              "tx_mbps": 24,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q2",
+              "interface": "s3eth2",
+              "service_limit_mbps": 1,
+              "offered_mbps": 0,
+              "tx_mbps": 0,
+              "dropped_mbps": 0
+            }
+          ],
+          "flows": [
+            {
+              "flow_id": "flow1",
+              "rx_mbps": 60,
+              "selected_rule_id": "s3-r1",
+              "egress": "s3eth2",
+              "forwarded_mbps": 60,
+              "dropped_mbps": 0,
+              "readable": "s3eth1->s3eth2: 60 Mbps (received 60 Mbps)"
+            },
+            {
+              "flow_id": "flow2",
+              "rx_mbps": 36,
+              "selected_rule_id": "s3-r2",
+              "egress": "s3eth2",
+              "forwarded_mbps": 36,
+              "dropped_mbps": 0,
+              "readable": "s3eth1->s3eth2: 36 Mbps (received 36 Mbps)"
+            },
+            {
+              "flow_id": "flow3",
+              "rx_mbps": 24,
+              "selected_rule_id": "s3-r3",
+              "egress": "s3eth2",
+              "forwarded_mbps": 24,
+              "dropped_mbps": 0,
+              "readable": "s3eth1->s3eth2: 24 Mbps (received 24 Mbps)"
+            }
+          ],
+          "unmatched_ingress_mbps": 0
+        }
+      ]
+    },
+    {
+      "start_seconds": 10,
+      "duration_seconds": 10,
+      "source_offered_mbps": {
+        "flow1": 120,
+        "flow2": 72,
+        "flow3": 48
+      },
+      "sink_received_mbps": {
+        "flow1": 75,
+        "flow2": 45,
+        "flow3": 48
+      },
+      "switches": [
+        {
+          "name": "s1",
+          "interfaces": [
+            {
+              "name": "s1eth1",
+              "rx_mbps": 240,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s1eth2",
+              "rx_mbps": 0,
+              "tx_mbps": 168,
+              "offered_tx_mbps": 240,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s1eth3",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s1eth4",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "down",
+              "admin_state": "down",
+              "capacity_mbps": 480
+            }
+          ],
+          "queues": [
+            {
+              "id": "q0",
+              "interface": "s1eth2",
+              "service_limit_mbps": 120,
+              "offered_mbps": 192,
+              "tx_mbps": 120,
+              "dropped_mbps": 72
+            },
+            {
+              "id": "q1",
+              "interface": "s1eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 48,
+              "tx_mbps": 48,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q2",
+              "interface": "s1eth2",
+              "service_limit_mbps": 1,
+              "offered_mbps": 0,
+              "tx_mbps": 0,
+              "dropped_mbps": 0
+            }
+          ],
+          "flows": [
+            {
+              "flow_id": "flow1",
+              "rx_mbps": 120,
+              "selected_rule_id": "s1-r1",
+              "egress": "s1eth2",
+              "forwarded_mbps": 75,
+              "dropped_mbps": 45,
+              "readable": "s1eth1->s1eth2: 75 Mbps (received 120 Mbps)"
+            },
+            {
+              "flow_id": "flow2",
+              "rx_mbps": 72,
+              "selected_rule_id": "s1-r2",
+              "egress": "s1eth2",
+              "forwarded_mbps": 45,
+              "dropped_mbps": 27,
+              "readable": "s1eth1->s1eth2: 45 Mbps (received 72 Mbps)"
+            },
+            {
+              "flow_id": "flow3",
+              "rx_mbps": 48,
+              "selected_rule_id": "s1-r3",
+              "egress": "s1eth2",
+              "forwarded_mbps": 48,
+              "dropped_mbps": 0,
+              "readable": "s1eth1->s1eth2: 48 Mbps (received 48 Mbps)"
+            }
+          ],
+          "unmatched_ingress_mbps": 0
+        },
+        {
+          "name": "s2",
+          "interfaces": [
+            {
+              "name": "s2eth1",
+              "rx_mbps": 168,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s2eth2",
+              "rx_mbps": 0,
+              "tx_mbps": 168,
+              "offered_tx_mbps": 168,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s2eth3",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s2eth4",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "down",
+              "admin_state": "down",
+              "capacity_mbps": 480
+            }
+          ],
+          "queues": [
+            {
+              "id": "q0",
+              "interface": "s2eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 120,
+              "tx_mbps": 120,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q1",
+              "interface": "s2eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 48,
+              "tx_mbps": 48,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q2",
+              "interface": "s2eth2",
+              "service_limit_mbps": 1,
+              "offered_mbps": 0,
+              "tx_mbps": 0,
+              "dropped_mbps": 0
+            }
+          ],
+          "flows": [
+            {
+              "flow_id": "flow1",
+              "rx_mbps": 75,
+              "selected_rule_id": "s2-r1",
+              "egress": "s2eth2",
+              "forwarded_mbps": 75,
+              "dropped_mbps": 0,
+              "readable": "s2eth1->s2eth2: 75 Mbps (received 75 Mbps)"
+            },
+            {
+              "flow_id": "flow2",
+              "rx_mbps": 45,
+              "selected_rule_id": "s2-r2",
+              "egress": "s2eth2",
+              "forwarded_mbps": 45,
+              "dropped_mbps": 0,
+              "readable": "s2eth1->s2eth2: 45 Mbps (received 45 Mbps)"
+            },
+            {
+              "flow_id": "flow3",
+              "rx_mbps": 48,
+              "selected_rule_id": "s2-r3",
+              "egress": "s2eth2",
+              "forwarded_mbps": 48,
+              "dropped_mbps": 0,
+              "readable": "s2eth1->s2eth2: 48 Mbps (received 48 Mbps)"
+            }
+          ],
+          "unmatched_ingress_mbps": 0
+        },
+        {
+          "name": "s3",
+          "interfaces": [
+            {
+              "name": "s3eth1",
+              "rx_mbps": 168,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s3eth2",
+              "rx_mbps": 0,
+              "tx_mbps": 168,
+              "offered_tx_mbps": 168,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s3eth3",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s3eth4",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "down",
+              "admin_state": "down",
+              "capacity_mbps": 480
+            }
+          ],
+          "queues": [
+            {
+              "id": "q0",
+              "interface": "s3eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 120,
+              "tx_mbps": 120,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q1",
+              "interface": "s3eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 48,
+              "tx_mbps": 48,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q2",
+              "interface": "s3eth2",
+              "service_limit_mbps": 1,
+              "offered_mbps": 0,
+              "tx_mbps": 0,
+              "dropped_mbps": 0
+            }
+          ],
+          "flows": [
+            {
+              "flow_id": "flow1",
+              "rx_mbps": 75,
+              "selected_rule_id": "s3-r1",
+              "egress": "s3eth2",
+              "forwarded_mbps": 75,
+              "dropped_mbps": 0,
+              "readable": "s3eth1->s3eth2: 75 Mbps (received 75 Mbps)"
+            },
+            {
+              "flow_id": "flow2",
+              "rx_mbps": 45,
+              "selected_rule_id": "s3-r2",
+              "egress": "s3eth2",
+              "forwarded_mbps": 45,
+              "dropped_mbps": 0,
+              "readable": "s3eth1->s3eth2: 45 Mbps (received 45 Mbps)"
+            },
+            {
+              "flow_id": "flow3",
+              "rx_mbps": 48,
+              "selected_rule_id": "s3-r3",
+              "egress": "s3eth2",
+              "forwarded_mbps": 48,
+              "dropped_mbps": 0,
+              "readable": "s3eth1->s3eth2: 48 Mbps (received 48 Mbps)"
+            }
+          ],
+          "unmatched_ingress_mbps": 0
+        }
+      ]
+    },
+    {
+      "start_seconds": 20,
+      "duration_seconds": 10,
+      "source_offered_mbps": {
+        "flow1": 60,
+        "flow2": 36,
+        "flow3": 24
+      },
+      "sink_received_mbps": {
+        "flow1": 60,
+        "flow2": 36,
+        "flow3": 24
+      },
+      "switches": [
+        {
+          "name": "s1",
+          "interfaces": [
+            {
+              "name": "s1eth1",
+              "rx_mbps": 120,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s1eth2",
+              "rx_mbps": 0,
+              "tx_mbps": 120,
+              "offered_tx_mbps": 120,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s1eth3",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s1eth4",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "down",
+              "admin_state": "down",
+              "capacity_mbps": 480
+            }
+          ],
+          "queues": [
+            {
+              "id": "q0",
+              "interface": "s1eth2",
+              "service_limit_mbps": 120,
+              "offered_mbps": 96,
+              "tx_mbps": 96,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q1",
+              "interface": "s1eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 24,
+              "tx_mbps": 24,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q2",
+              "interface": "s1eth2",
+              "service_limit_mbps": 1,
+              "offered_mbps": 0,
+              "tx_mbps": 0,
+              "dropped_mbps": 0
+            }
+          ],
+          "flows": [
+            {
+              "flow_id": "flow1",
+              "rx_mbps": 60,
+              "selected_rule_id": "s1-r1",
+              "egress": "s1eth2",
+              "forwarded_mbps": 60,
+              "dropped_mbps": 0,
+              "readable": "s1eth1->s1eth2: 60 Mbps (received 60 Mbps)"
+            },
+            {
+              "flow_id": "flow2",
+              "rx_mbps": 36,
+              "selected_rule_id": "s1-r2",
+              "egress": "s1eth2",
+              "forwarded_mbps": 36,
+              "dropped_mbps": 0,
+              "readable": "s1eth1->s1eth2: 36 Mbps (received 36 Mbps)"
+            },
+            {
+              "flow_id": "flow3",
+              "rx_mbps": 24,
+              "selected_rule_id": "s1-r3",
+              "egress": "s1eth2",
+              "forwarded_mbps": 24,
+              "dropped_mbps": 0,
+              "readable": "s1eth1->s1eth2: 24 Mbps (received 24 Mbps)"
+            }
+          ],
+          "unmatched_ingress_mbps": 0
+        },
+        {
+          "name": "s2",
+          "interfaces": [
+            {
+              "name": "s2eth1",
+              "rx_mbps": 120,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s2eth2",
+              "rx_mbps": 0,
+              "tx_mbps": 120,
+              "offered_tx_mbps": 120,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s2eth3",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s2eth4",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "down",
+              "admin_state": "down",
+              "capacity_mbps": 480
+            }
+          ],
+          "queues": [
+            {
+              "id": "q0",
+              "interface": "s2eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 96,
+              "tx_mbps": 96,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q1",
+              "interface": "s2eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 24,
+              "tx_mbps": 24,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q2",
+              "interface": "s2eth2",
+              "service_limit_mbps": 1,
+              "offered_mbps": 0,
+              "tx_mbps": 0,
+              "dropped_mbps": 0
+            }
+          ],
+          "flows": [
+            {
+              "flow_id": "flow1",
+              "rx_mbps": 60,
+              "selected_rule_id": "s2-r1",
+              "egress": "s2eth2",
+              "forwarded_mbps": 60,
+              "dropped_mbps": 0,
+              "readable": "s2eth1->s2eth2: 60 Mbps (received 60 Mbps)"
+            },
+            {
+              "flow_id": "flow2",
+              "rx_mbps": 36,
+              "selected_rule_id": "s2-r2",
+              "egress": "s2eth2",
+              "forwarded_mbps": 36,
+              "dropped_mbps": 0,
+              "readable": "s2eth1->s2eth2: 36 Mbps (received 36 Mbps)"
+            },
+            {
+              "flow_id": "flow3",
+              "rx_mbps": 24,
+              "selected_rule_id": "s2-r3",
+              "egress": "s2eth2",
+              "forwarded_mbps": 24,
+              "dropped_mbps": 0,
+              "readable": "s2eth1->s2eth2: 24 Mbps (received 24 Mbps)"
+            }
+          ],
+          "unmatched_ingress_mbps": 0
+        },
+        {
+          "name": "s3",
+          "interfaces": [
+            {
+              "name": "s3eth1",
+              "rx_mbps": 120,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s3eth2",
+              "rx_mbps": 0,
+              "tx_mbps": 120,
+              "offered_tx_mbps": 120,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s3eth3",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "up",
+              "admin_state": "up",
+              "capacity_mbps": 480
+            },
+            {
+              "name": "s3eth4",
+              "rx_mbps": 0,
+              "tx_mbps": 0,
+              "offered_tx_mbps": 0,
+              "oper_state": "down",
+              "admin_state": "down",
+              "capacity_mbps": 480
+            }
+          ],
+          "queues": [
+            {
+              "id": "q0",
+              "interface": "s3eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 96,
+              "tx_mbps": 96,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q1",
+              "interface": "s3eth2",
+              "service_limit_mbps": 480,
+              "offered_mbps": 24,
+              "tx_mbps": 24,
+              "dropped_mbps": 0
+            },
+            {
+              "id": "q2",
+              "interface": "s3eth2",
+              "service_limit_mbps": 1,
+              "offered_mbps": 0,
+              "tx_mbps": 0,
+              "dropped_mbps": 0
+            }
+          ],
+          "flows": [
+            {
+              "flow_id": "flow1",
+              "rx_mbps": 60,
+              "selected_rule_id": "s3-r1",
+              "egress": "s3eth2",
+              "forwarded_mbps": 60,
+              "dropped_mbps": 0,
+              "readable": "s3eth1->s3eth2: 60 Mbps (received 60 Mbps)"
+            },
+            {
+              "flow_id": "flow2",
+              "rx_mbps": 36,
+              "selected_rule_id": "s3-r2",
+              "egress": "s3eth2",
+              "forwarded_mbps": 36,
+              "dropped_mbps": 0,
+              "readable": "s3eth1->s3eth2: 36 Mbps (received 36 Mbps)"
+            },
+            {
+              "flow_id": "flow3",
+              "rx_mbps": 24,
+              "selected_rule_id": "s3-r3",
+              "egress": "s3eth2",
+              "forwarded_mbps": 24,
+              "dropped_mbps": 0,
+              "readable": "s3eth1->s3eth2: 24 Mbps (received 24 Mbps)"
+            }
+          ],
+          "unmatched_ingress_mbps": 0
+        }
+      ]
+    }
+  ]
+}

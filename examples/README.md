@@ -27,23 +27,10 @@ Start with the simplest example and work your way up:
 
 ## Index
 
-**[NOMS 2027 System One recovery](noms27/single-switch-recovery/README.md)** adds
-one-agent monitoring with seven choices, automatic repeated port-down trials,
-configurable warm-up requests, and an
-explicit escalation choice that records a request without calling another model.
-The specification supports offline planning; its privileged runner requires
-separate live validation.
-
-**[Unified System One/System Two recovery](noms27/unified-system-1-2-recovery/README.md)**
-combines both paths: a randomly selected link-failure or missing-flow fault, a
-local System One repair, and escalation to a System Two agent on an explicit
-escalation choice or when confidence falls below
-the configured threshold. It is the combined form of the two focused NOMS
-examples.
-
 System One and System Two describe decision-making approaches, not placement or
 authority. See [decision-making approaches](../docs/decision-making.md) for the
 model assumptions and their relationship to agents and execution mechanisms.
+Paper reproduction experiments live under [`papers/`](../papers/noms27/).
 
 | Example | Description | Substrate | Provider | Primary Goal | Key Features |
 | --- | --- | --- | --- | --- | --- |
@@ -53,7 +40,6 @@ model assumptions and their relationship to agents and execution mechanisms.
 | [iperf Throughput](iperf-throughput/README.md) | Ollama-driven TCP throughput test | `mininet-ovs` | `ollama` | Realistic scenario | Host placement, Python factory blueprints, cross-terminal `invoke`, serialized startup intents |
 | [Diamond Recovery](diamond-recovery/README.md) | Four-switch failover decision contract (offline only) | `fake` | `llamacpp-systemone` (placeholder) | Both | Explicit choices, fixed recovery bundle, three-round inputs |
 | [Ollama System One](ollama-system-one/README.md) | Single-switch current-only diagnosis with a local Ollama decision model | `fake` | `ollama-systemone` | Feature demonstration | Native `/v1/systemone`, model tag/digest verification, bounded choices |
-| [Unified System One/Two Recovery](noms27/unified-system-1-2-recovery/README.md) | Combined local recovery and confidence-gated escalation | `mininet-ovs` | `llamacpp-systemone` + `ollama` | Both | Random link/flow faults, local repair, confidence gate, escalation to System Two |
 
 ## Feature Matrix
 
