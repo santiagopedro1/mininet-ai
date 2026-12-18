@@ -42,13 +42,12 @@ System One agents for action-free diagnosis. Its per-switch placement and
 current-only observations are explicit scenario constraints.
 
 System Two is not inherently experiment-wide and does not require broader
-authority. In the
-[unified recovery example](../examples/noms27/unified-system-1-2-recovery/README.md),
-both agents are scoped to `s1` and have the same two capabilities. That runner
-invokes the System Two agent only after an explicit escalation choice or a
-post-fault confidence-gate replacement. This is a workflow rule, not a general
-requirement for System Two. A failed local repair does not automatically cause
-handoff, and a bounded `escalate` choice alone does not invoke another agent.
+authority. Both agents can be scoped to a single switch with the same
+capabilities, and a runner may invoke a System Two agent only after an explicit
+escalation choice or a post-fault confidence-gate replacement. This is a
+workflow rule, not a general requirement for System Two. A failed local repair
+does not automatically cause handoff, and a bounded `escalate` choice alone does
+not invoke another agent.
 
 ## Terminology source
 

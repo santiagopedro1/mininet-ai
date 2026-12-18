@@ -1,0 +1,29 @@
+[project]
+name = "noms27-usecasec"
+version = "0.1.0"
+description = "Use Case C: Agentic Path Selection on a k-ary fat-tree (NOMS 2027)"
+readme = "README.md"
+authors = [
+    { name = "Pedro Santiago", email = "santiagopedrodev@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "click>=8.5.1",
+    "matplotlib>=3.11.2",
+    "mininet-ai",
+]
+
+[project.scripts]
+noms27-usecasec = "noms27_usecasec:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+mininet-ai = { path = "../../..", editable = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

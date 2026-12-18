@@ -1,0 +1,910 @@
+apiVersion: mininet-ai/v1alpha5
+kind: Experiment
+metadata:
+  name: usecase-c-agentic-k4
+  description: Agentic path selection on a k=4 fat-tree.
+substrate:
+  driver: mininet-ovs
+  topology:
+    addressing:
+      ipv4:
+        subnet: 10.64.0.0/16
+    resources:
+    - name: network
+      kind: network
+    - name: h1
+      kind: host
+      parent: network
+      interfaces:
+      - name: h1-eth0
+        ipv4: 10.64.0.1/16
+        mac: 02:00:00:00:00:00
+    - name: h10
+      kind: host
+      parent: network
+      interfaces:
+      - name: h10-eth0
+        ipv4: 10.64.0.10/16
+        mac: 02:00:09:00:00:00
+    - name: h11
+      kind: host
+      parent: network
+      interfaces:
+      - name: h11-eth0
+        ipv4: 10.64.0.11/16
+        mac: 02:00:0a:00:00:00
+    - name: h12
+      kind: host
+      parent: network
+      interfaces:
+      - name: h12-eth0
+        ipv4: 10.64.0.12/16
+        mac: 02:00:0b:00:00:00
+    - name: h13
+      kind: host
+      parent: network
+      interfaces:
+      - name: h13-eth0
+        ipv4: 10.64.0.13/16
+        mac: 02:00:0c:00:00:00
+    - name: h14
+      kind: host
+      parent: network
+      interfaces:
+      - name: h14-eth0
+        ipv4: 10.64.0.14/16
+        mac: 02:00:0d:00:00:00
+    - name: h15
+      kind: host
+      parent: network
+      interfaces:
+      - name: h15-eth0
+        ipv4: 10.64.0.15/16
+        mac: 02:00:0e:00:00:00
+    - name: h16
+      kind: host
+      parent: network
+      interfaces:
+      - name: h16-eth0
+        ipv4: 10.64.0.16/16
+        mac: 02:00:0f:00:00:00
+    - name: h2
+      kind: host
+      parent: network
+      interfaces:
+      - name: h2-eth0
+        ipv4: 10.64.0.2/16
+        mac: 02:00:01:00:00:00
+    - name: h3
+      kind: host
+      parent: network
+      interfaces:
+      - name: h3-eth0
+        ipv4: 10.64.0.3/16
+        mac: 02:00:02:00:00:00
+    - name: h4
+      kind: host
+      parent: network
+      interfaces:
+      - name: h4-eth0
+        ipv4: 10.64.0.4/16
+        mac: 02:00:03:00:00:00
+    - name: h5
+      kind: host
+      parent: network
+      interfaces:
+      - name: h5-eth0
+        ipv4: 10.64.0.5/16
+        mac: 02:00:04:00:00:00
+    - name: h6
+      kind: host
+      parent: network
+      interfaces:
+      - name: h6-eth0
+        ipv4: 10.64.0.6/16
+        mac: 02:00:05:00:00:00
+    - name: h7
+      kind: host
+      parent: network
+      interfaces:
+      - name: h7-eth0
+        ipv4: 10.64.0.7/16
+        mac: 02:00:06:00:00:00
+    - name: h8
+      kind: host
+      parent: network
+      interfaces:
+      - name: h8-eth0
+        ipv4: 10.64.0.8/16
+        mac: 02:00:07:00:00:00
+    - name: h9
+      kind: host
+      parent: network
+      interfaces:
+      - name: h9-eth0
+        ipv4: 10.64.0.9/16
+        mac: 02:00:08:00:00:00
+    - name: e1
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: e1-eth1
+        number: 1
+      - name: e1-eth2
+        number: 2
+      - name: e1-eth3
+        number: 3
+      - name: e1-eth4
+        number: 4
+    - name: e2
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: e2-eth1
+        number: 1
+      - name: e2-eth2
+        number: 2
+      - name: e2-eth3
+        number: 3
+      - name: e2-eth4
+        number: 4
+    - name: e3
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: e3-eth1
+        number: 1
+      - name: e3-eth2
+        number: 2
+      - name: e3-eth3
+        number: 3
+      - name: e3-eth4
+        number: 4
+    - name: e4
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: e4-eth1
+        number: 1
+      - name: e4-eth2
+        number: 2
+      - name: e4-eth3
+        number: 3
+      - name: e4-eth4
+        number: 4
+    - name: e5
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: e5-eth1
+        number: 1
+      - name: e5-eth2
+        number: 2
+      - name: e5-eth3
+        number: 3
+      - name: e5-eth4
+        number: 4
+    - name: e6
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: e6-eth1
+        number: 1
+      - name: e6-eth2
+        number: 2
+      - name: e6-eth3
+        number: 3
+      - name: e6-eth4
+        number: 4
+    - name: e7
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: e7-eth1
+        number: 1
+      - name: e7-eth2
+        number: 2
+      - name: e7-eth3
+        number: 3
+      - name: e7-eth4
+        number: 4
+    - name: e8
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: e8-eth1
+        number: 1
+      - name: e8-eth2
+        number: 2
+      - name: e8-eth3
+        number: 3
+      - name: e8-eth4
+        number: 4
+    - name: a1
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: a1-eth1
+        number: 1
+      - name: a1-eth2
+        number: 2
+      - name: a1-eth3
+        number: 3
+      - name: a1-eth4
+        number: 4
+    - name: a2
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: a2-eth1
+        number: 1
+      - name: a2-eth2
+        number: 2
+      - name: a2-eth3
+        number: 3
+      - name: a2-eth4
+        number: 4
+    - name: a3
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: a3-eth1
+        number: 1
+      - name: a3-eth2
+        number: 2
+      - name: a3-eth3
+        number: 3
+      - name: a3-eth4
+        number: 4
+    - name: a4
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: a4-eth1
+        number: 1
+      - name: a4-eth2
+        number: 2
+      - name: a4-eth3
+        number: 3
+      - name: a4-eth4
+        number: 4
+    - name: a5
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: a5-eth1
+        number: 1
+      - name: a5-eth2
+        number: 2
+      - name: a5-eth3
+        number: 3
+      - name: a5-eth4
+        number: 4
+    - name: a6
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: a6-eth1
+        number: 1
+      - name: a6-eth2
+        number: 2
+      - name: a6-eth3
+        number: 3
+      - name: a6-eth4
+        number: 4
+    - name: a7
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: a7-eth1
+        number: 1
+      - name: a7-eth2
+        number: 2
+      - name: a7-eth3
+        number: 3
+      - name: a7-eth4
+        number: 4
+    - name: a8
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: a8-eth1
+        number: 1
+      - name: a8-eth2
+        number: 2
+      - name: a8-eth3
+        number: 3
+      - name: a8-eth4
+        number: 4
+    - name: c1
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: c1-eth1
+        number: 1
+      - name: c1-eth2
+        number: 2
+      - name: c1-eth3
+        number: 3
+      - name: c1-eth4
+        number: 4
+    - name: c2
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: c2-eth1
+        number: 1
+      - name: c2-eth2
+        number: 2
+      - name: c2-eth3
+        number: 3
+      - name: c2-eth4
+        number: 4
+    - name: c3
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: c3-eth1
+        number: 1
+      - name: c3-eth2
+        number: 2
+      - name: c3-eth3
+        number: 3
+      - name: c3-eth4
+        number: 4
+    - name: c4
+      kind: switch
+      parent: network
+      failMode: secure
+      datapath: kernel
+      protocols:
+      - OpenFlow13
+      ports:
+      - name: c4-eth1
+        number: 1
+      - name: c4-eth2
+        number: 2
+      - name: c4-eth3
+        number: 3
+      - name: c4-eth4
+        number: 4
+    links:
+    - name: e11--a11
+      endpoints:
+      - node: e1
+        adapter: e1-eth1
+      - node: a1
+        adapter: a1-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e21--a12
+      endpoints:
+      - node: e2
+        adapter: e2-eth1
+      - node: a1
+        adapter: a1-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e12--a21
+      endpoints:
+      - node: e1
+        adapter: e1-eth2
+      - node: a2
+        adapter: a2-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e22--a22
+      endpoints:
+      - node: e2
+        adapter: e2-eth2
+      - node: a2
+        adapter: a2-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e31--a31
+      endpoints:
+      - node: e3
+        adapter: e3-eth1
+      - node: a3
+        adapter: a3-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e41--a32
+      endpoints:
+      - node: e4
+        adapter: e4-eth1
+      - node: a3
+        adapter: a3-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e32--a41
+      endpoints:
+      - node: e3
+        adapter: e3-eth2
+      - node: a4
+        adapter: a4-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e42--a42
+      endpoints:
+      - node: e4
+        adapter: e4-eth2
+      - node: a4
+        adapter: a4-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e51--a51
+      endpoints:
+      - node: e5
+        adapter: e5-eth1
+      - node: a5
+        adapter: a5-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e61--a52
+      endpoints:
+      - node: e6
+        adapter: e6-eth1
+      - node: a5
+        adapter: a5-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e52--a61
+      endpoints:
+      - node: e5
+        adapter: e5-eth2
+      - node: a6
+        adapter: a6-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e62--a62
+      endpoints:
+      - node: e6
+        adapter: e6-eth2
+      - node: a6
+        adapter: a6-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e71--a71
+      endpoints:
+      - node: e7
+        adapter: e7-eth1
+      - node: a7
+        adapter: a7-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e81--a72
+      endpoints:
+      - node: e8
+        adapter: e8-eth1
+      - node: a7
+        adapter: a7-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e72--a81
+      endpoints:
+      - node: e7
+        adapter: e7-eth2
+      - node: a8
+        adapter: a8-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e82--a82
+      endpoints:
+      - node: e8
+        adapter: e8-eth2
+      - node: a8
+        adapter: a8-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a13--c11
+      endpoints:
+      - node: a1
+        adapter: a1-eth3
+      - node: c1
+        adapter: c1-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a14--c21
+      endpoints:
+      - node: a1
+        adapter: a1-eth4
+      - node: c2
+        adapter: c2-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a23--c31
+      endpoints:
+      - node: a2
+        adapter: a2-eth3
+      - node: c3
+        adapter: c3-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a24--c41
+      endpoints:
+      - node: a2
+        adapter: a2-eth4
+      - node: c4
+        adapter: c4-eth1
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a33--c12
+      endpoints:
+      - node: a3
+        adapter: a3-eth3
+      - node: c1
+        adapter: c1-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a34--c22
+      endpoints:
+      - node: a3
+        adapter: a3-eth4
+      - node: c2
+        adapter: c2-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a43--c32
+      endpoints:
+      - node: a4
+        adapter: a4-eth3
+      - node: c3
+        adapter: c3-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a44--c42
+      endpoints:
+      - node: a4
+        adapter: a4-eth4
+      - node: c4
+        adapter: c4-eth2
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a53--c13
+      endpoints:
+      - node: a5
+        adapter: a5-eth3
+      - node: c1
+        adapter: c1-eth3
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a54--c23
+      endpoints:
+      - node: a5
+        adapter: a5-eth4
+      - node: c2
+        adapter: c2-eth3
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a63--c33
+      endpoints:
+      - node: a6
+        adapter: a6-eth3
+      - node: c3
+        adapter: c3-eth3
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a64--c43
+      endpoints:
+      - node: a6
+        adapter: a6-eth4
+      - node: c4
+        adapter: c4-eth3
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a73--c14
+      endpoints:
+      - node: a7
+        adapter: a7-eth3
+      - node: c1
+        adapter: c1-eth4
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a74--c24
+      endpoints:
+      - node: a7
+        adapter: a7-eth4
+      - node: c2
+        adapter: c2-eth4
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a83--c34
+      endpoints:
+      - node: a8
+        adapter: a8-eth3
+      - node: c3
+        adapter: c3-eth4
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: a84--c44
+      endpoints:
+      - node: a8
+        adapter: a8-eth4
+      - node: c4
+        adapter: c4-eth4
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e13--h11
+      endpoints:
+      - node: e1
+        adapter: e1-eth3
+      - node: h1
+        adapter: h1-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e14--h21
+      endpoints:
+      - node: e1
+        adapter: e1-eth4
+      - node: h2
+        adapter: h2-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e23--h31
+      endpoints:
+      - node: e2
+        adapter: e2-eth3
+      - node: h3
+        adapter: h3-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e24--h41
+      endpoints:
+      - node: e2
+        adapter: e2-eth4
+      - node: h4
+        adapter: h4-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e33--h51
+      endpoints:
+      - node: e3
+        adapter: e3-eth3
+      - node: h5
+        adapter: h5-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e34--h61
+      endpoints:
+      - node: e3
+        adapter: e3-eth4
+      - node: h6
+        adapter: h6-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e43--h71
+      endpoints:
+      - node: e4
+        adapter: e4-eth3
+      - node: h7
+        adapter: h7-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e44--h81
+      endpoints:
+      - node: e4
+        adapter: e4-eth4
+      - node: h8
+        adapter: h8-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e53--h91
+      endpoints:
+      - node: e5
+        adapter: e5-eth3
+      - node: h9
+        adapter: h9-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e54--h101
+      endpoints:
+      - node: e5
+        adapter: e5-eth4
+      - node: h10
+        adapter: h10-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e63--h111
+      endpoints:
+      - node: e6
+        adapter: e6-eth3
+      - node: h11
+        adapter: h11-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e64--h121
+      endpoints:
+      - node: e6
+        adapter: e6-eth4
+      - node: h12
+        adapter: h12-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e73--h131
+      endpoints:
+      - node: e7
+        adapter: e7-eth3
+      - node: h13
+        adapter: h13-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e74--h141
+      endpoints:
+      - node: e7
+        adapter: e7-eth4
+      - node: h14
+        adapter: h14-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e83--h151
+      endpoints:
+      - node: e8
+        adapter: e8-eth3
+      - node: h15
+        adapter: h15-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+    - name: e84--h161
+      endpoints:
+      - node: e8
+        adapter: e8-eth4
+      - node: h16
+        adapter: h16-eth0
+      bandwidth: 100.0
+      maxQueueSize: 100
+blueprints:
+- apiVersion: mininet-ai/v1alpha5
+  kind: AgentBlueprint
+  metadata:
+    name: agentic-path
+  implementation:
+    type: python
+    entrypoint: mininet_ai.agents.agno.ollama_factory:create_deterministic_prompt_parsed_agent
+  model:
+    provider: ollama
+    name: nemotron-3:30b
+    parameters:
+      host: http://localhost:11434
+  reasoning:
+    timeout: 120s
+    instructions: 'You are a network path selector. Choose exactly one candidate path
+      for the new flow. Minimize the predicted peak utilization of the chosen path:
+      the predictedPeakUtilization value is the maximum utilization any forward link
+      would carry after this flow is added, using the supplied measured telemetry.
+      Prefer the candidate with the lowest predictedPeakUtilization. On a tie, prefer
+      the lower observedPeakUtilization, then the lexicographically smallest pathId.
+      Never invent a pathId, switch, port, or link. Return exactly one choice from
+      the supplied choices. Reason from the supplied candidates and telemetry only.
+      Do not use shell commands, delegate, or invent observations. Return a structured
+      AgentResponse with a non-empty message and exactly one proposal: capability
+      openflow.path.install, target network, arguments {flowId, pathId}. Use the supplied
+      flowId and one supplied pathId only.'
+capabilityDefinitions:
+- apiVersion: mininet-ai/v1alpha5
+  kind: Capability
+  metadata:
+    name: openflow.path.install
+    description: Install both directions of one runner-supplied candidate path.
+  targets:
+  - network
+  layers:
+  - global
+  - control
+  - data
+  effects:
+  - dataplane.write
+  input-schema:
+    type: object
+    required:
+    - flowId
+    - pathId
+    properties:
+      flowId:
+        type: string
+        minLength: 1
+      pathId:
+        type: string
+        minLength: 1
+    additionalProperties: false
+  output-schema:
+    type: object
+  provider: usecasec.path
+agents:
+- name: path-selector
+  blueprint: agentic-path
+  placement:
+    layer: global
+    targets:
+      kind: network
+      names:
+      - network
+    cardinality: singleton
+    runtime: orchestrator
+  capabilities:
+  - openflow.path.install
+  observe: []
+  triggers:
+  - type: manual
+    name: flow-arrival
+  execution:
+    maxConcurrency: 1
+    queueCapacity: 64
+    overflow: reject
+    actionTimeout: 10s

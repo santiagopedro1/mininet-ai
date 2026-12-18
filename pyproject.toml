@@ -33,6 +33,12 @@ dev = [
     "ruff>=0.16.9",
 ]
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+extend-exclude = ["papers"]
+
 [tool.ruff.lint]
 # Runtime supervision, rollback, and teardown code deliberately catches broad
 # exceptions so one failed operation becomes a reported issue instead of a
@@ -42,10 +48,6 @@ ignore = ["BLE001"]
 [tool.ruff.lint.per-file-ignores]
 # Maintained examples use URL-friendly directory names, not importable packages.
 "examples/iperf-throughput/__init__.py" = ["N999"]
-"examples/noms27/single-switch-recovery/__init__.py" = ["N999"]
-"examples/noms27/single-switch-recovery/__main__.py" = ["N999"]
-"examples/noms27/unified-system-1-2-recovery/__init__.py" = ["N999"]
-"examples/noms27/unified-system-1-2-recovery/__main__.py" = ["N999"]
 
 [tool.pyright]
 include = ["mininet_ai", "tests"]

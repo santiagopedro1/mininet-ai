@@ -27,8 +27,10 @@ from mininet_ai.substrates.runtime import ObservationQuery, ObservationResult
 EXAMPLES_DIR = Path(__file__).parent.parent.parent / "examples"
 
 EXAMPLE_NAMES = [
-    "noms27/single-switch-recovery",
-    "noms27/unified-system-1-2-recovery",
+    "../papers/noms27/a-fault_mitigation",
+    "../papers/noms27/b-evidence_diagnostic",
+    "../papers/noms27/c-agentic_path_selection",
+    "../papers/noms27/d-adaptive_telemetry_effort",
     "diamond-recovery",
     "ollama-system-one",
     "getting-started",

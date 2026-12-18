@@ -1,0 +1,28 @@
+[project]
+name = "noms27-usecased"
+version = "0.1.0"
+description = "NOMS 2027 Use Case D: Adaptive Telemetry Effort (Interface Flap Observability) on Mininet-AI"
+readme = "README.md"
+authors = [
+    { name = "Pedro Santiago", email = "santiagopedrodev@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "matplotlib>=3.10,<4",
+    "mininet-ai",
+]
+
+[project.scripts]
+noms27-usecased = "noms27_usecased:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+mininet-ai = { path = "../../..", editable = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0",
+]

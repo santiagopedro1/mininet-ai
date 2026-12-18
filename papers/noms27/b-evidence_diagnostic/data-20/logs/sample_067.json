@@ -1,0 +1,738 @@
+{
+  "schema_version": 1,
+  "measurement": "steady-state average over 10 seconds; all rates in Mbps",
+  "topology": [
+    "source->s1eth1",
+    "s1eth2->s2eth1",
+    "s2eth2->s3eth1",
+    "s3eth2->s4eth1",
+    "s4eth2->s5eth1",
+    "s5eth2->s6eth1",
+    "s6eth2->s7eth1",
+    "s7eth2->s8eth1",
+    "s8eth2->s9eth1",
+    "s9eth2->s10eth1",
+    "s10eth2->s11eth1",
+    "s11eth2->s12eth1",
+    "s12eth2->s13eth1",
+    "s13eth2->s14eth1",
+    "s14eth2->s15eth1",
+    "s15eth2->s16eth1",
+    "s16eth2->s17eth1",
+    "s17eth2->s18eth1",
+    "s18eth2->s19eth1",
+    "s19eth2->s20eth1",
+    "s20eth2->sink"
+  ],
+  "traffic_intent": [
+    {
+      "flow_id": "flow1",
+      "source_offered_mbps": 240,
+      "expected_path": [
+        "s1eth1->s1eth2",
+        "s2eth1->s2eth2",
+        "s3eth1->s3eth2",
+        "s4eth1->s4eth2",
+        "s5eth1->s5eth2",
+        "s6eth1->s6eth2",
+        "s7eth1->s7eth2",
+        "s8eth1->s8eth2",
+        "s9eth1->s9eth2",
+        "s10eth1->s10eth2",
+        "s11eth1->s11eth2",
+        "s12eth1->s12eth2",
+        "s13eth1->s13eth2",
+        "s14eth1->s14eth2",
+        "s15eth1->s15eth2",
+        "s16eth1->s16eth2",
+        "s17eth1->s17eth2",
+        "s18eth1->s18eth2",
+        "s19eth1->s19eth2",
+        "s20eth1->s20eth2"
+      ]
+    }
+  ],
+  "switches": [
+    {
+      "name": "s1",
+      "interfaces": [
+        {
+          "name": "s1eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s1eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s1eth1",
+          "egress": "s1eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s1eth1->s1eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s2",
+      "interfaces": [
+        {
+          "name": "s2eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s2eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s2eth1",
+          "egress": "s2eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s2eth1->s2eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s3",
+      "interfaces": [
+        {
+          "name": "s3eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s3eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s3eth1",
+          "egress": "s3eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s3eth1->s3eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s4",
+      "interfaces": [
+        {
+          "name": "s4eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s4eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s4eth1",
+          "egress": "s4eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s4eth1->s4eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s5",
+      "interfaces": [
+        {
+          "name": "s5eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s5eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s5eth1",
+          "egress": "s5eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s5eth1->s5eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s6",
+      "interfaces": [
+        {
+          "name": "s6eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s6eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s6eth1",
+          "egress": "s6eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s6eth1->s6eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s7",
+      "interfaces": [
+        {
+          "name": "s7eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s7eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s7eth1",
+          "egress": "s7eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s7eth1->s7eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s8",
+      "interfaces": [
+        {
+          "name": "s8eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s8eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s8eth1",
+          "egress": "s8eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s8eth1->s8eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s9",
+      "interfaces": [
+        {
+          "name": "s9eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s9eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s9eth1",
+          "egress": "s9eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s9eth1->s9eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s10",
+      "interfaces": [
+        {
+          "name": "s10eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s10eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s10eth1",
+          "egress": "s10eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s10eth1->s10eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s11",
+      "interfaces": [
+        {
+          "name": "s11eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s11eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s11eth1",
+          "egress": "s11eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s11eth1->s11eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s12",
+      "interfaces": [
+        {
+          "name": "s12eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s12eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s12eth1",
+          "egress": "s12eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s12eth1->s12eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s13",
+      "interfaces": [
+        {
+          "name": "s13eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s13eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s13eth1",
+          "egress": "s13eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s13eth1->s13eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s14",
+      "interfaces": [
+        {
+          "name": "s14eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s14eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s14eth1",
+          "egress": "s14eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s14eth1->s14eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s15",
+      "interfaces": [
+        {
+          "name": "s15eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s15eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s15eth1",
+          "egress": "s15eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s15eth1->s15eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s16",
+      "interfaces": [
+        {
+          "name": "s16eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s16eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 240,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s16eth1",
+          "egress": "s16eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 240,
+          "readable": "s16eth1->s16eth2: 240 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s17",
+      "interfaces": [
+        {
+          "name": "s17eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 240,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s17eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 120,
+          "rx_mbps": 0,
+          "tx_mbps": 120,
+          "offered_tx_mbps": 240
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s17eth1",
+          "egress": "s17eth2",
+          "offered_mbps": 240,
+          "forwarded_mbps": 120,
+          "readable": "s17eth1->s17eth2: 120 Mbps (offered 240 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s18",
+      "interfaces": [
+        {
+          "name": "s18eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 120,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s18eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 120,
+          "offered_tx_mbps": 120
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s18eth1",
+          "egress": "s18eth2",
+          "offered_mbps": 120,
+          "forwarded_mbps": 120,
+          "readable": "s18eth1->s18eth2: 120 Mbps (offered 120 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s19",
+      "interfaces": [
+        {
+          "name": "s19eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 120,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s19eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 120,
+          "offered_tx_mbps": 120
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s19eth1",
+          "egress": "s19eth2",
+          "offered_mbps": 120,
+          "forwarded_mbps": 120,
+          "readable": "s19eth1->s19eth2: 120 Mbps (offered 120 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    },
+    {
+      "name": "s20",
+      "interfaces": [
+        {
+          "name": "s20eth1",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 120,
+          "tx_mbps": 0,
+          "offered_tx_mbps": 0
+        },
+        {
+          "name": "s20eth2",
+          "admin_state": "up",
+          "oper_state": "up",
+          "capacity_mbps": 1000,
+          "rx_mbps": 0,
+          "tx_mbps": 120,
+          "offered_tx_mbps": 120
+        }
+      ],
+      "forwarding_rules": [
+        {
+          "flow_id": "flow1",
+          "ingress": "s20eth1",
+          "egress": "s20eth2",
+          "offered_mbps": 120,
+          "forwarded_mbps": 120,
+          "readable": "s20eth1->s20eth2: 120 Mbps (offered 120 Mbps)"
+        }
+      ],
+      "unmatched_ingress_mbps": 0
+    }
+  ],
+  "sink_received_mbps": 120
+}
