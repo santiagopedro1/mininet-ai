@@ -126,9 +126,7 @@ class ConsoleCommandProvider(Provider):
             (
                 "Events: all",
                 "Show all autonomous events and invocations",
-                lambda: app.execute_slash_command(
-                    "/events", EventFilterMode.ALL.value
-                ),
+                lambda: app.execute_slash_command("/events", EventFilterMode.ALL.value),
             ),
             (
                 "Detach Console",

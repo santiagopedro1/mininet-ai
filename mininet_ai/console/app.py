@@ -112,10 +112,9 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
         self._last_agent_message: str = ""
         self._has_transcript_items = False
         self._sidebar_user_forced: bool | None = None
+        self._suppress_next_popover = False
         self._status_note: str | None = None
-        self._bridge = ConsoleBridge(
-            self, inspection.run.id, control_dir=control_dir
-        )
+        self._bridge = ConsoleBridge(self, inspection.run.id, control_dir=control_dir)
         if history is not None:
             self._initial_history = history
         elif load_history_from_ledger and inspection.ledger_db:
@@ -316,9 +315,7 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
         if self._shutting_down:
             return
         self._bridge.close()
-        self.exit(
-            ConsoleExitAction(kind="detach", run_id=self.inspection.run.id)
-        )
+        self.exit(ConsoleExitAction(kind="detach", run_id=self.inspection.run.id))
 
     # ------------------------------------------------------------------
     # Autocomplete popover for `/` and `@`
@@ -332,16 +329,17 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
 
     def _update_popover(self, text: str) -> None:
         popover = self.query_one("#popover-menu", PopoverMenu)
+        if self._suppress_next_popover:
+            self._suppress_next_popover = False
+            popover.hide_menu()
+            return
         if not text:
             popover.hide_menu()
             return
         if text.startswith("/") and " " not in text and "\n" not in text:
             matches = filter_slash_commands(text)
             popover.set_items(
-                [
-                    (cmd.name, f"{cmd.usage:30} {cmd.description}")
-                    for cmd in matches
-                ]
+                [(cmd.name, f"{cmd.usage:30} {cmd.description}") for cmd in matches]
             )
             return
         token = text.split()[-1] if text.split() else ""
@@ -359,7 +357,10 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
             for res in self.inspection.resources:
                 if needle in res.name.lower():
                     items.append(
-                        (f"@{res.name}", f"@{res.name:26} [{res.kind.value} · {res.state.value}]")
+                        (
+                            f"@{res.name}",
+                            f"@{res.name:26} [{res.kind.value} · {res.state.value}]",
+                        )
                     )
             popover.set_items(items[:12])
             return
@@ -372,8 +373,15 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
             return
         composer_input = self.query_one(ComposerInput)
         current = composer_input.text
+        self._suppress_next_popover = True
         if selected.startswith("/"):
-            needs_arg = selected in {"/target", "/pause", "/resume", "/cancel", "/events"}
+            needs_arg = selected in {
+                "/target",
+                "/pause",
+                "/resume",
+                "/cancel",
+                "/events",
+            }
             composer_input.text = f"{selected} " if needs_arg else selected
         else:
             idx = current.rfind("@")
@@ -382,7 +390,9 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
             else:
                 composer_input.text = f"{current}{selected} "
         end_row = len(composer_input.text.splitlines()) - 1
-        end_col = len(composer_input.text.splitlines()[-1]) if composer_input.text else 0
+        end_col = (
+            len(composer_input.text.splitlines()[-1]) if composer_input.text else 0
+        )
         composer_input.move_cursor((max(0, end_row), end_col))
         popover.hide_menu()
 
@@ -473,7 +483,9 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
 
     def execute_slash_command(self, cmd: str, args: str) -> None:
         if cmd == "/help":
-            lines = [f"- `{item.usage}` — {item.description}" for item in SLASH_COMMANDS]
+            lines = [
+                f"- `{item.usage}` — {item.description}" for item in SLASH_COMMANDS
+            ]
             lines.append("")
             lines.append(
                 "**Keybindings:** `Tab` switch agent · `Ctrl+P` palette · "
@@ -482,7 +494,10 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
             )
             self._mount_system_note("help", "\n".join(lines))
         elif cmd == "/agents":
-            lines = ["| Agent | Exec | Manual | State | Model |", "| --- | --- | --- | --- | --- |"]
+            lines = [
+                "| Agent | Exec | Manual | State | Model |",
+                "| --- | --- | --- | --- | --- |",
+            ]
             for agent in self.inspection.agents:
                 state = self._agent_state_overrides.get(agent.id, agent.state).value
                 model = (
@@ -512,7 +527,9 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
         elif cmd == "/topology":
             lines = ["| Resource | Kind | State |", "| --- | --- | --- |"]
             for res in self.inspection.resources:
-                lines.append(f"| `{res.name}` | {res.kind.value} | `{res.state.value}` |")
+                lines.append(
+                    f"| `{res.name}` | {res.kind.value} | `{res.state.value}` |"
+                )
             self._mount_system_note(
                 "topology", "\n".join(lines) if len(lines) > 2 else "No resources."
             )
@@ -666,11 +683,15 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
         if isinstance(frame.get("record"), dict):
             agent_id_hint = frame["record"].get("agentId")
         elif isinstance(frame.get("event"), dict):
-            agent_id_hint = frame["event"].get("agentId") or frame["event"].get("subject")
+            agent_id_hint = frame["event"].get("agentId") or frame["event"].get(
+                "subject"
+            )
         should_show, text = classify_stream_background_strip(
             frame,
             filter_mode=self._filter_mode,
-            agent=self._agent_by_id(agent_id_hint if isinstance(agent_id_hint, str) else None),
+            agent=self._agent_by_id(
+                agent_id_hint if isinstance(agent_id_hint, str) else None
+            ),
         )
         if should_show and text is not None:
             self._mount_event_strip(text)
@@ -690,7 +711,10 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
             self._refresh_sidebar()
             if self._pending_cards:
                 for card in self._pending_cards.values():
-                    if card.turn.agent_id == agent_id and inv_id not in self._active_agent_card_by_inv:
+                    if (
+                        card.turn.agent_id == agent_id
+                        and inv_id not in self._active_agent_card_by_inv
+                    ):
                         self._active_agent_card_by_inv[inv_id] = card
                         card.append_live_step("thinking...")
                         break
@@ -764,10 +788,11 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
             )
             self._last_agent_card = card
             self._last_agent_message = body
-            self.query_one("#transcript-view", VerticalScroll).scroll_end(
-                animate=False
-            )
-        if not self._pending_cards and self._status_note == "wait dismissed (run continues)":
+            self.query_one("#transcript-view", VerticalScroll).scroll_end(animate=False)
+        if (
+            not self._pending_cards
+            and self._status_note == "wait dismissed (run continues)"
+        ):
             self._status_note = None
             self._refresh_footer()
         self._refresh_sidebar()
@@ -776,7 +801,9 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
         self._connected = False
         if not self._shutting_down:
             self._status_note = "disconnected"
-            self.notify(f"Event stream disconnected: {message.reason}", severity="warning")
+            self.notify(
+                f"Event stream disconnected: {message.reason}", severity="warning"
+            )
         self._refresh_footer()
 
     def on_shutdown_finished(self, message: ShutdownFinished) -> None:

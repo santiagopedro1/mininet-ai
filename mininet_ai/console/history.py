@@ -62,7 +62,11 @@ def _format_ledger_actions(actions: list[dict[str, Any]]) -> list[ProposalEntry]
             duration_text = (
                 f"{round(float(latency) * 1000)}ms"
                 if isinstance(latency, (int, float)) and latency < 1.0
-                else (f"{float(latency):.1f}s" if isinstance(latency, (int, float)) else "")
+                else (
+                    f"{float(latency):.1f}s"
+                    if isinstance(latency, (int, float))
+                    else ""
+                )
             )
             detail_parts = []
             if prop:
@@ -147,7 +151,9 @@ def load_console_history(
                 continue
             agent_id = str(payload.get("agentId") or record.data.get("subject") or "")
             intent = str(payload.get("intent") or "")
-            event_id = str(record.data.get("eventId") or record.correlation_id or record.sequence)
+            event_id = str(
+                record.data.get("eventId") or record.correlation_id or record.sequence
+            )
             if not agent_id or not intent:
                 continue
             turns.append(
@@ -169,7 +175,11 @@ def load_console_history(
             message = str(response.get("message") or "").strip()
             runtime_info = _as_dict(data.get("runtime"))
             metrics = _as_dict(runtime_info.get("metrics"))
-            tokens = int(metrics["totalTokens"]) if isinstance(metrics.get("totalTokens"), int) else 0
+            tokens = (
+                int(metrics["totalTokens"])
+                if isinstance(metrics.get("totalTokens"), int)
+                else 0
+            )
             proposals = _format_ledger_actions(actions_by_invocation.get(inv_id, []))
             if not message and not proposals:
                 continue
@@ -212,7 +222,9 @@ def load_console_history(
                     timestamp=_safe_timestamp(record.recorded_at),
                     text=f"**Invocation failed** (`{code}`): {msg}",
                     status="failed",
-                    proposals=_format_ledger_actions(actions_by_invocation.get(inv_id, [])),
+                    proposals=_format_ledger_actions(
+                        actions_by_invocation.get(inv_id, [])
+                    ),
                     footer_meta=f"▣ {agent_id} · failed",
                 )
             )

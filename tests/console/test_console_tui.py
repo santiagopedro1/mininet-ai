@@ -130,9 +130,7 @@ class ConsoleTuiTests(unittest.IsolatedAsyncioTestCase):
                             await pilot.pause(0.05)
                             if owner.agent_states()[agent_id].value == "paused":
                                 break
-                        self.assertEqual(
-                            owner.agent_states()[agent_id].value, "paused"
-                        )
+                        self.assertEqual(owner.agent_states()[agent_id].value, "paused")
                         composer.text = f"/resume {agent_id}"
                         await pilot.press("enter")
                         for _ in range(20):
@@ -173,9 +171,7 @@ class ConsoleTuiTests(unittest.IsolatedAsyncioTestCase):
                             target=server_holder[0].close, daemon=True
                         ).start()
 
-                server = IntentServer(
-                    owner, control_dir, on_stop_request=on_stop
-                )
+                server = IntentServer(owner, control_dir, on_stop_request=on_stop)
                 server_holder.append(server)
                 with server:
                     server_ref.append(server)
@@ -231,6 +227,29 @@ class ConsoleTuiTests(unittest.IsolatedAsyncioTestCase):
                         await pilot.press("tab")
                         await pilot.pause()
                         self.assertIsNone(app.target_agent_id)
+
+                        # Slash popover autocomplete with Tab submits on first Enter
+                        composer = app.query_one(ComposerInput)
+                        composer.text = "/to"
+                        await pilot.pause()
+                        await pilot.press("tab")
+                        await pilot.pause()
+                        self.assertEqual(composer.text, "/topology")
+                        await pilot.press("enter")
+                        await pilot.pause()
+                        self.assertEqual(composer.text, "")
+                        self.assertTrue(app.has_transcript_items)
+
+                        # Full slash command typed directly submits on first Enter
+                        before_cards = len(app.query(AgentTurnCard))
+                        composer.text = "/help"
+                        await pilot.pause()
+                        await pilot.press("enter")
+                        await pilot.pause()
+                        self.assertEqual(composer.text, "")
+                        self.assertEqual(
+                            len(app.query(AgentTurnCard)), before_cards + 1
+                        )
         finally:
             if owner.state == ExperimentRuntimeState.RUNNING:
                 await asyncio.to_thread(owner.stop)

@@ -82,18 +82,20 @@ class ControlV2Tests(unittest.TestCase):
                     self.assertEqual(inspected.run.id, owner1.run.id)
                     self.assertEqual(inspected.plan_digest, owner1.run.plan_digest)
                     self.assertEqual(inspected.ledger_db, str(ledger_path.absolute()))
-                    self.assertEqual(inspected.results_dir, str(Path(temporary).absolute()))
+                    self.assertEqual(
+                        inspected.results_dir, str(Path(temporary).absolute())
+                    )
                     self.assertTrue(inspected.agents)
-                    self.assertEqual(inspected.agents[0].state, AgentLifecycleState.RUNNING)
+                    self.assertEqual(
+                        inspected.agents[0].state, AgentLifecycleState.RUNNING
+                    )
                     self.assertEqual(inspected.agents[0].execution_kind, "agno")
                     self.assertEqual(inspected.agents[0].model_provider, "mock")
                     self.assertTrue(inspected.agents[0].accepts_manual_intent)
                     self.assertTrue(inspected.resources)
 
                     # Discovery without runId works against a direct socket_path
-                    sock_dir = next(
-                        d for d in control_dir.iterdir() if d.is_dir()
-                    )
+                    sock_dir = next(d for d in control_dir.iterdir() if d.is_dir())
                     by_sock = client.inspect(socket_path=sock_dir / "control.sock")
                     self.assertIn(by_sock.run.id, {owner1.run.id, owner2.run.id})
 
@@ -119,9 +121,7 @@ class ControlV2Tests(unittest.TestCase):
         try:
             with TemporaryDirectory() as temporary:
                 control_dir = Path(temporary) / "control"
-                with IntentServer(
-                    owner, control_dir, on_stop_request=stopped.set
-                ):
+                with IntentServer(owner, control_dir, on_stop_request=stopped.set):
                     client = IntentClient(control_dir)
                     agent_id = owner.manual_agent_ids[0]
 
@@ -158,9 +158,7 @@ class ControlV2Tests(unittest.TestCase):
         self,
     ) -> None:
         server_ref: list[IntentServer] = []
-        owner = self._make_owner(
-            {"message": "live reply"}, server_ref=server_ref
-        )
+        owner = self._make_owner({"message": "live reply"}, server_ref=server_ref)
         try:
             with TemporaryDirectory() as temporary:
                 control_dir = Path(temporary) / "control"
@@ -171,6 +169,7 @@ class ControlV2Tests(unittest.TestCase):
                     done = threading.Event()
 
                     with client.subscribe(owner.run.id) as sub:
+
                         def reader() -> None:
                             for frame in sub:
                                 received.append(frame)
@@ -205,9 +204,7 @@ class ControlV2Tests(unittest.TestCase):
                     sub2 = client.subscribe(owner.run.id)
                     sub2.close()
                     time.sleep(0.05)
-                    self.assertEqual(
-                        client.inspect(owner.run.id).run.id, owner.run.id
-                    )
+                    self.assertEqual(client.inspect(owner.run.id).run.id, owner.run.id)
         finally:
             if owner.state == ExperimentRuntimeState.RUNNING:
                 owner.stop()

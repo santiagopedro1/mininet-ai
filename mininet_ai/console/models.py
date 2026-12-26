@@ -85,9 +85,7 @@ def short_model_label(agent: AgentSummary | None) -> str:
     return agent.execution_kind
 
 
-def agent_color_variant(
-    agent_id: str | None, manual_agents: tuple[str, ...]
-) -> str:
+def agent_color_variant(agent_id: str | None, manual_agents: tuple[str, ...]) -> str:
     if agent_id is None or not manual_agents:
         return "agent-obs"
     try:
@@ -214,7 +212,10 @@ def format_invocation_proposals(
         if action_result.output:
             detail_parts.append(f"output: {_format_json(action_result.output)}")
         if action_result.postconditions:
-            pcs = [pc.model_dump(mode="json", by_alias=True) for pc in action_result.postconditions]
+            pcs = [
+                pc.model_dump(mode="json", by_alias=True)
+                for pc in action_result.postconditions
+            ]
             detail_parts.append(f"postconditions: {_format_json(pcs)}")
         if action_result.rollback is not None:
             rb = action_result.rollback.model_dump(mode="json", by_alias=True)
@@ -231,7 +232,8 @@ def format_invocation_proposals(
                 badge=badge,
                 badge_variant=badge_variant,
                 duration_text=_format_duration_ms(action_result.effect_latency_seconds),
-                details="\n".join(detail_parts) or f"status: {action_result.status.value}",
+                details="\n".join(detail_parts)
+                or f"status: {action_result.status.value}",
             )
         )
 

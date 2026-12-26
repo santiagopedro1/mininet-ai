@@ -30,8 +30,7 @@ from mininet_ai.specification.models import ResourceKind
 from mininet_ai.substrates import ResourceOperationalState
 
 _HERO_LOGO = (
-    "█▀▄▀█ █ █▄░█ █ █▄░█ █▀▀ ▀█▀ ▄▄ ▄▀█ █\n"
-    "█░▀░█ █ █░▀█ █ █░▀█ ██▄ ░█░ ░░ █▀█ █"
+    "█▀▄▀█ █ █▄░█ █ █▄░█ █▀▀ ▀█▀ ▄▄ ▄▀█ █\n█░▀░█ █ █░▀█ █ █░▀█ ██▄ ░█░ ░░ █▀█ █"
 )
 
 
@@ -164,7 +163,8 @@ class AgentTurnCard(Vertical):
             status_text = f"● {escape(self.turn.agent_id)} {self.turn.status}..."
             if self.turn.live_steps:
                 status_text += "\n" + "\n".join(
-                    f"  [dim]· {escape(step)}[/dim]" for step in self.turn.live_steps[-4:]
+                    f"  [dim]· {escape(step)}[/dim]"
+                    for step in self.turn.live_steps[-4:]
                 )
         self._status_widget = Static(status_text, classes="agent-live-status")
         if not status_text:
@@ -216,7 +216,13 @@ class AgentTurnCard(Vertical):
         self.turn.text = text
         self.turn.proposals = proposals
         self.turn.footer_meta = footer_meta
-        for cls in ("status-queued", "status-running", "status-succeeded", "status-failed", "status-rejected"):
+        for cls in (
+            "status-queued",
+            "status-running",
+            "status-succeeded",
+            "status-failed",
+            "status-rejected",
+        ):
             self.remove_class(cls)
         self.add_class(f"status-{status}")
         if self._status_widget is not None:
@@ -264,7 +270,9 @@ class PopoverMenu(OptionList):
         if not items:
             self.add_class("hidden")
             return
-        self.add_options([Option(label, id=str(i)) for i, (_, label) in enumerate(items)])
+        self.add_options(
+            [Option(label, id=str(i)) for i, (_, label) in enumerate(items)]
+        )
         self.highlighted = 0
         self.remove_class("hidden")
 
@@ -363,14 +371,23 @@ class ComposerInput(TextArea):
 
         if event.key == "enter":
             if popover_open and hasattr(app, "accept_popover_selection"):
+                assert popover is not None
+                selected = popover.selected_value()
                 current = self.text.strip()
-                if current.startswith("/") and " " not in current:
+                if (
+                    current.startswith("/")
+                    and " " not in current
+                    and selected != current
+                ):
                     app.accept_popover_selection()  # type: ignore[attr-defined]
                     event.prevent_default()
                     event.stop()
                     return
-                if current.endswith("@") or (
-                    "@" in current.split()[-1] if current.split() else False
+                last_tok = current.split()[-1] if current.split() else ""
+                if (
+                    not self.text.endswith(" ")
+                    and last_tok.startswith("@")
+                    and selected != last_tok
                 ):
                     app.accept_popover_selection()  # type: ignore[attr-defined]
                     event.prevent_default()
@@ -424,7 +441,10 @@ class ComposerBox(Vertical):
             model_label.update(short_model_label(agent))
 
     def on_click(self, event: events.Click) -> None:
-        if isinstance(event.widget, Static) and event.widget.id == "composer-agent-pill":
+        if (
+            isinstance(event.widget, Static)
+            and event.widget.id == "composer-agent-pill"
+        ):
             self.post_message(ComposerCycleAgent(reverse=False))
 
 

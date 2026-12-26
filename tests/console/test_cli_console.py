@@ -81,9 +81,7 @@ class CliConsoleTests(unittest.TestCase):
                 self.assertEqual(len(active), 1)
                 self.assertEqual(active[0].run.id, run_id)
 
-                event = client.submit(
-                    run_id, active[0].agents[0].id, "report topology"
-                )
+                event = client.submit(run_id, active[0].agents[0].id, "report topology")
                 self.assertTrue(event.event_id)
             finally:
                 stopped = subprocess.run(

@@ -76,10 +76,16 @@ class ConsoleModelsAndHistoryTests(unittest.TestCase):
                     message="done",
                     proposals=(
                         ActionProposal(
-                            id="p1", capability="flow.install", target="s1", arguments={"port": 2}
+                            id="p1",
+                            capability="flow.install",
+                            target="s1",
+                            arguments={"port": 2},
                         ),
                         ActionProposal(
-                            id="p2", capability="link.set", target="s1-s2", arguments={"state": "down"}
+                            id="p2",
+                            capability="link.set",
+                            target="s1-s2",
+                            arguments={"state": "down"},
                         ),
                     ),
                 ),
@@ -104,7 +110,9 @@ class ConsoleModelsAndHistoryTests(unittest.TestCase):
                             completedAt=NOW,
                             changed=True,
                         ),
-                        issue=RuntimeIssue(code="postcondition.failed", message="ping lost"),
+                        issue=RuntimeIssue(
+                            code="postcondition.failed", message="ping lost"
+                        ),
                     ),
                 ),
             ),
@@ -136,19 +144,27 @@ class ConsoleModelsAndHistoryTests(unittest.TestCase):
             },
         }
         self.assertEqual(
-            classify_stream_background_strip(raw_obs, filter_mode=EventFilterMode.IMPORTANT)[0],
+            classify_stream_background_strip(
+                raw_obs, filter_mode=EventFilterMode.IMPORTANT
+            )[0],
             False,
         )
         self.assertEqual(
-            classify_stream_background_strip(raw_obs, filter_mode=EventFilterMode.ALL)[0],
+            classify_stream_background_strip(raw_obs, filter_mode=EventFilterMode.ALL)[
+                0
+            ],
             True,
         )
         self.assertEqual(
-            classify_stream_background_strip(detector, filter_mode=EventFilterMode.IMPORTANT)[0],
+            classify_stream_background_strip(
+                detector, filter_mode=EventFilterMode.IMPORTANT
+            )[0],
             True,
         )
         self.assertEqual(
-            classify_stream_background_strip(detector, filter_mode=EventFilterMode.QUIET)[0],
+            classify_stream_background_strip(
+                detector, filter_mode=EventFilterMode.QUIET
+            )[0],
             False,
         )
 
@@ -192,7 +208,10 @@ class ConsoleModelsAndHistoryTests(unittest.TestCase):
                                 "runtime": {
                                     "model": "deterministic",
                                     "modelProvider": "mock",
-                                    "metrics": {"durationSeconds": 0.4, "totalTokens": 42},
+                                    "metrics": {
+                                        "durationSeconds": 0.4,
+                                        "totalTokens": 42,
+                                    },
                                 },
                             },
                         )

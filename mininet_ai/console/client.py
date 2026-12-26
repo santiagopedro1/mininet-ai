@@ -189,9 +189,7 @@ class ConsoleBridge:
     ) -> None:
         def worker() -> None:
             try:
-                payload = self._client.control(
-                    self._run_id, action, agent_id=agent_id
-                )
+                payload = self._client.control(self._run_id, action, agent_id=agent_id)
             except Exception as error:
                 self._app.post_message(
                     ControlCompleted(
@@ -255,6 +253,9 @@ class ConsoleBridge:
             self._subscription = None
         if subscription is not None:
             subscription.close()
-        if self._sub_thread is not None and self._sub_thread is not threading.current_thread():
+        if (
+            self._sub_thread is not None
+            and self._sub_thread is not threading.current_thread()
+        ):
             self._sub_thread.join(timeout=1.0)
             self._sub_thread = None

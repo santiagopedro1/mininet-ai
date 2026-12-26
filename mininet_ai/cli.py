@@ -640,9 +640,7 @@ def _write_owner_ready(path: Path | None, payload: dict[str, object]) -> None:
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         temp_path = path.with_suffix(".tmp")
-        temp_path.write_text(
-            json.dumps(payload, ensure_ascii=False), encoding="utf-8"
-        )
+        temp_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
         os.chmod(temp_path, 0o600)
         os.replace(temp_path, path)
     except OSError:
@@ -658,9 +656,7 @@ def _print_console_exit_summary(action: ConsoleExitAction) -> None:
         )
     elif action.kind == "stop":
         detail = f" ({action.message})" if action.message else ""
-        console.print(
-            f"\nStopped run [bold]{action.run_id}[/bold]{detail}."
-        )
+        console.print(f"\nStopped run [bold]{action.run_id}[/bold]{detail}.")
     else:
         error_console.print(
             f"\n[bold red]Error:[/bold red] console exited for run {action.run_id}: "
@@ -734,7 +730,7 @@ def _spawn_detached_owner(
         if ready_file.exists():
             try:
                 data = json.loads(ready_file.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
+            except OSError, ValueError:
                 time.sleep(0.05)
                 continue
             if data.get("status") == "running":
@@ -880,11 +876,15 @@ def run(
     if interactive and detach:
         raise typer.BadParameter("cannot combine --interactive and --detach")
     if dry_run and (interactive or detach):
-        raise typer.BadParameter("cannot combine --dry-run with --interactive or --detach")
+        raise typer.BadParameter(
+            "cannot combine --dry-run with --interactive or --detach"
+        )
     if interactive and output_format == OutputFormat.JSON:
         raise typer.BadParameter("cannot combine --interactive with --format json")
     if interactive and stop_after_intents:
-        raise typer.BadParameter("cannot combine --interactive with --stop-after-intents")
+        raise typer.BadParameter(
+            "cannot combine --interactive with --stop-after-intents"
+        )
 
     storage = load_storage_config(storage_config)
     log_file = storage.get("log_file")
@@ -928,7 +928,9 @@ def run(
                     )
                 )
             else:
-                console.print(f"[green]Started[/green] run [bold]{run_id}[/bold] (pid {process.pid})")
+                console.print(
+                    f"[green]Started[/green] run [bold]{run_id}[/bold] (pid {process.pid})"
+                )
                 if results_path:
                     console.print(f"Results: {results_path}")
                 if log_path:
@@ -1612,9 +1614,7 @@ def stop(
     ] = "mininet-ovs",
     control_dir: Annotated[
         Path | None,
-        typer.Option(
-            "--control-dir", help="The owner's private control directory."
-        ),
+        typer.Option("--control-dir", help="The owner's private control directory."),
     ] = DEFAULT_CONTROL_DIRECTORY,
     timeout_seconds: Annotated[
         float,
@@ -1697,9 +1697,7 @@ def console_command(
     ] = None,
     control_dir: Annotated[
         Path | None,
-        typer.Option(
-            "--control-dir", help="The owner's private control directory."
-        ),
+        typer.Option("--control-dir", help="The owner's private control directory."),
     ] = DEFAULT_CONTROL_DIRECTORY,
     events: Annotated[
         EventFilterMode,

@@ -309,7 +309,9 @@ def _build_run_inspection(
                 id=agent.id,
                 blueprint=agent.blueprint,
                 executionKind=(
-                    "bounded-decision" if agent.decision_scenario is not None else "agno"
+                    "bounded-decision"
+                    if agent.decision_scenario is not None
+                    else "agno"
                 ),
                 modelProvider=model_provider,
                 modelName=model_name,
@@ -576,9 +578,7 @@ class IntentServer:
                     connection.close()
                     continue
                 self._active_connections.add(connection)
-                self._client_threads = {
-                    t for t in self._client_threads if t.is_alive()
-                }
+                self._client_threads = {t for t in self._client_threads if t.is_alive()}
                 client_thread = Thread(
                     target=self._serve_connection,
                     args=(connection,),
@@ -774,7 +774,9 @@ class IntentServer:
                 code="runtime.control.stop-unsupported",
             )
         self.publish_lifecycle("stopping", summary={"runId": self._owner.run.id})
-        return {"control": {"action": "stop", "status": "stopping"}}, self._on_stop_request
+        return {
+            "control": {"action": "stop", "status": "stopping"}
+        }, self._on_stop_request
 
     def _handle_subscribe(
         self, connection: socket.socket, request: _SubscribeRequest
@@ -836,7 +838,9 @@ class EventSubscription:
                 return
             yield frame
 
-    def next_event(self, *, timeout_seconds: float | None = None) -> dict[str, Any] | None:
+    def next_event(
+        self, *, timeout_seconds: float | None = None
+    ) -> dict[str, Any] | None:
         """Return the next parsed JSON frame, or ``None`` when closed/EOF."""
         while True:
             newline = self._buffer.find(b"\n")
@@ -970,7 +974,7 @@ class IntentClient:
             return []
         try:
             _private_directory(self._directory, create=False)
-        except (OSError, IntentControlError):
+        except OSError, IntentControlError:
             return []
         found: list[RunInspection] = []
         try:
@@ -1096,7 +1100,9 @@ class IntentClient:
         socket_path: Path | None = None,
         timeout_seconds: float,
     ) -> dict[str, Any]:
-        target_label = run_id if run_id is not None else str(socket_path or self._directory)
+        target_label = (
+            run_id if run_id is not None else str(socket_path or self._directory)
+        )
         path = (
             socket_path.absolute()
             if socket_path is not None
