@@ -36,7 +36,7 @@ _HERO_LOGO = (
 
 
 class HeroView(Vertical):
-    """Centered empty state displayed before the first manual turn or history."""
+    """Centered empty-state header displayed above the centered composer."""
 
     def __init__(self, inspection: RunInspection) -> None:
         super().__init__(id="hero-view")
@@ -45,21 +45,27 @@ class HeroView(Vertical):
     def compose(self) -> ComposeResult:
         yield Static(_HERO_LOGO, id="hero-logo")
         subtitle = (
-            f"{self._inspection.experiment_name}  ·  "
+            f"{escape(self._inspection.experiment_name)}  ·  "
             f"[bold]{escape(self._inspection.run.substrate)}[/bold]  ·  "
             f"{escape(self._inspection.coordination_mode)}  ·  "
             f"{len(self._inspection.agents)} agents, {len(self._inspection.resources)} resources"
         )
         yield Static(subtitle, id="hero-subtitle")
-        with Vertical(id="hero-shortcuts"):
-            yield Static("[bold]ctrl+p[/bold]  command palette", classes="hero-shortcut")
-            yield Static("[bold]tab[/bold]     switch agent", classes="hero-shortcut")
-            yield Static("[bold]ctrl+b[/bold]  toggle sidebar", classes="hero-shortcut")
-            yield Static("[bold]/pause[/bold]  pause agent", classes="hero-shortcut")
-            yield Static(
-                "[bold]ctrl+d[/bold]  detach (keep live)", classes="hero-shortcut"
-            )
-            yield Static("[bold]/stop[/bold]   shutdown run", classes="hero-shortcut")
+
+
+class HeroShortcuts(Vertical):
+    """Centered shortcut hints displayed below the composer in Hero mode."""
+
+    def __init__(self) -> None:
+        super().__init__(id="hero-shortcuts")
+
+    def compose(self) -> ComposeResult:
+        yield Static("[bold]ctrl+p[/bold]  command palette", classes="hero-shortcut")
+        yield Static("[bold]tab[/bold]     switch agent", classes="hero-shortcut")
+        yield Static("[bold]ctrl+b[/bold]  toggle sidebar", classes="hero-shortcut")
+        yield Static("[bold]/pause[/bold]  pause agent", classes="hero-shortcut")
+        yield Static("[bold]ctrl+d[/bold]  detach (keep live)", classes="hero-shortcut")
+        yield Static("[bold]/stop[/bold]   shutdown run", classes="hero-shortcut")
 
 
 class ProposalItem(Vertical):
@@ -165,7 +171,9 @@ class AgentTurnCard(Vertical):
             self._status_widget.display = False
         yield self._status_widget
 
-        self._proposals_container = Vertical()
+        self._proposals_container = Vertical(classes="proposals-list")
+        if not self.turn.proposals:
+            self._proposals_container.display = False
         with self._proposals_container:
             for entry in self.turn.proposals:
                 yield ProposalItem(entry)
@@ -217,6 +225,7 @@ class AgentTurnCard(Vertical):
             self._proposals_container.remove_children()
             for entry in proposals:
                 self._proposals_container.mount(ProposalItem(entry))
+            self._proposals_container.display = bool(proposals)
         if self._markdown_widget is not None:
             self._markdown_widget.update(text)
             self._markdown_widget.display = bool(text)
@@ -301,6 +310,8 @@ class ComposerInput(TextArea):
             id="composer-input",
             show_line_numbers=False,
             soft_wrap=True,
+            highlight_cursor_line=False,
+            placeholder="Send an intent, @ to mention agent/resource, or / for commands...",
         )
 
     async def _on_key(self, event: events.Key) -> None:
@@ -390,7 +401,7 @@ class ComposerBox(Vertical):
                 yield Static("▣ observer", id="composer-agent-pill")
                 yield Static("read-only", id="composer-model-label")
             yield Static(
-                "enter send · tab agent · @ mention · / commands",
+                "enter send · tab agent · / commands",
                 id="composer-hints",
             )
 
@@ -551,13 +562,14 @@ class StatusFooter(Horizontal):
         filter_mode: EventFilterMode,
         status_note: str | None = None,
     ) -> None:
-        left = f"[bold]mininet-ai[/bold] v{__version__} · {escape(run_id)}"
+        short_run = run_id if len(run_id) <= 28 else f"{run_id[:25]}…"
+        left = f"[bold]mininet-ai[/bold] v{__version__} · {escape(short_run)}"
         if status_note:
             left += f" · [yellow]{escape(status_note)}[/yellow]"
         dot = "[green]●[/green] live" if connected else "[red]○[/red] disconnected"
         right = (
-            f"{dot} · events: [bold]{filter_mode.value}[/bold] · "
-            "[bold]ctrl+p[/bold] commands · [bold]ctrl+d[/bold] detach · [bold]/stop[/bold] shutdown"
+            f"{dot} · events:[bold]{filter_mode.value}[/bold] · "
+            "[bold]ctrl+p[/bold] palette · [bold]ctrl+d[/bold] detach · [bold]/stop[/bold]"
         )
         self.query_one("#footer-left", Static).update(Text.from_markup(left))
         self.query_one("#footer-right", Static).update(Text.from_markup(right))

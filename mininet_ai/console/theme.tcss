@@ -20,17 +20,23 @@ Screen {
     padding: 1 2 0 2;
 }
 
-/* Hero empty state */
-#hero-view {
-    width: 1fr;
-    height: 1fr;
+#main-column.hero-mode {
     align: center middle;
-    content-align: center middle;
-    padding: 2 4;
+    padding: 2 3;
+}
+
+/* Hero empty state (centered above and below Composer in hero-mode) */
+#hero-view {
+    width: 100%;
+    max-width: 78;
+    height: auto;
+    align: center middle;
+    margin-bottom: 1;
 }
 
 #hero-logo {
-    width: auto;
+    width: 100%;
+    height: auto;
     text-align: center;
     color: $text;
     text-style: bold;
@@ -38,10 +44,11 @@ Screen {
 }
 
 #hero-subtitle {
-    width: auto;
+    width: 100%;
+    height: auto;
     text-align: center;
     color: $text-muted;
-    margin-bottom: 2;
+    margin-bottom: 1;
 }
 
 #hero-shortcuts {
@@ -49,14 +56,15 @@ Screen {
     height: auto;
     layout: grid;
     grid-size: 2 3;
+    grid-rows: 1;
     grid-gutter: 0 3;
-    margin-top: 2;
+    margin-top: 1;
     color: $text-muted;
 }
 
 .hero-shortcut {
     width: 1fr;
-    height: auto;
+    height: 1;
     color: $text-muted;
 }
 
@@ -70,6 +78,7 @@ Screen {
 
 #transcript-view.hidden,
 #hero-view.hidden,
+#hero-shortcuts.hidden,
 #session-sidebar.hidden,
 #popover-menu.hidden {
     display: none;
@@ -115,6 +124,12 @@ AgentTurnCard.status-rejected {
 AgentTurnCard.status-running,
 AgentTurnCard.status-queued {
     border-left: thick $warning;
+}
+
+.proposals-list {
+    width: 1fr;
+    height: auto;
+    margin-bottom: 1;
 }
 
 .agent-live-status {
@@ -178,6 +193,8 @@ ProposalItem.badge-info {
     width: 1fr;
     height: 1;
     color: $text;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
 }
 
 .proposal-badge {
@@ -213,14 +230,16 @@ EventStrip {
 
 /* Popover menu above composer */
 #popover-menu {
-    width: 1fr;
-    max-height: 9;
+    width: 100%;
+    max-width: 78;
+    height: auto;
+    max-height: 8;
     background: $panel;
-    border: solid $border;
+    border: tall $accent;
     margin-bottom: 0;
 }
 
-/* OpenCode-style bottom Composer */
+/* OpenCode-style Composer */
 #composer-anchor {
     width: 1fr;
     height: auto;
@@ -229,8 +248,11 @@ EventStrip {
 }
 
 #composer-anchor.hero-mode {
-    max-width: 78;
     width: 100%;
+    max-width: 78;
+    height: auto;
+    margin-top: 0;
+    margin-bottom: 1;
 }
 
 ComposerBox {
@@ -238,7 +260,7 @@ ComposerBox {
     height: auto;
     background: $surface;
     border-left: thick $accent;
-    padding: 0 1;
+    padding: 1 2;
 }
 
 ComposerBox.agent-primary {
@@ -259,11 +281,13 @@ ComposerBox.agent-obs {
 
 ComposerInput {
     width: 1fr;
-    min-height: 3;
+    height: 2;
+    min-height: 2;
     max-height: 6;
     background: $surface;
     border: none;
     padding: 0;
+    margin-bottom: 1;
 }
 
 ComposerInput:focus {
@@ -274,22 +298,23 @@ ComposerInput:focus {
     width: 1fr;
     height: 1;
     layout: horizontal;
-    margin-top: 0;
     color: $text-muted;
 }
 
 #composer-meta-left {
     width: 1fr;
     height: 1;
+    layout: horizontal;
     color: $text-muted;
 }
 
 #composer-agent-pill {
     width: auto;
     height: 1;
-    padding: 0 1;
+    padding: 0 1 0 0;
     color: $accent;
     text-style: bold;
+    text-wrap: nowrap;
 }
 
 ComposerBox.agent-alt #composer-agent-pill {
@@ -309,20 +334,22 @@ ComposerBox.agent-obs #composer-agent-pill {
     height: 1;
     color: $text-muted;
     margin-left: 1;
+    text-wrap: nowrap;
 }
 
 #composer-hints {
     width: auto;
     height: 1;
     color: $text-muted;
+    text-wrap: nowrap;
 }
 
 /* Collapsible right sidebar */
 SessionSidebar {
-    width: 30;
+    width: 32;
     height: 1fr;
     background: $panel;
-    border-left: solid $border;
+    border-left: tall $surface-lighten-1;
     padding: 1 2;
     overflow-y: auto;
 }
@@ -361,10 +388,13 @@ StatusFooter {
     width: 1fr;
     height: 1;
     color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
 }
 
 #footer-right {
     width: auto;
     height: 1;
     color: $text-muted;
+    text-wrap: nowrap;
 }

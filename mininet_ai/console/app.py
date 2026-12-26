@@ -49,6 +49,7 @@ from mininet_ai.console.widgets import (
     ComposerInput,
     ComposerSubmit,
     EventStrip,
+    HeroShortcuts,
     HeroView,
     PopoverMenu,
     SessionSidebar,
@@ -138,12 +139,13 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="workspace"):
-            with Vertical(id="main-column"):
+            with Vertical(id="main-column", classes="hero-mode"):
                 yield HeroView(self.inspection)
                 yield VerticalScroll(id="transcript-view", classes="hidden")
                 yield PopoverMenu()
-                with Vertical(id="composer-anchor"):
+                with Vertical(id="composer-anchor", classes="hero-mode"):
                     yield ComposerBox()
+                yield HeroShortcuts()
             yield SessionSidebar()
         yield StatusFooter()
 
@@ -227,7 +229,10 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
         if self._has_transcript_items:
             return
         self._has_transcript_items = True
+        self.query_one("#main-column", Vertical).remove_class("hero-mode")
+        self.query_one("#composer-anchor", Vertical).remove_class("hero-mode")
         self.query_one("#hero-view", HeroView).add_class("hidden")
+        self.query_one("#hero-shortcuts", HeroShortcuts).add_class("hidden")
         self.query_one("#transcript-view", VerticalScroll).remove_class("hidden")
 
     def _mount_user_turn(self, turn: TranscriptTurn) -> UserTurnCard:
@@ -321,6 +326,8 @@ class MininetAIConsoleApp(App[ConsoleExitAction]):
 
     @on(TextArea.Changed, "#composer-input")
     def _on_composer_changed(self, event: TextArea.Changed) -> None:
+        line_count = max(1, event.text_area.text.count("\n") + 1)
+        event.text_area.styles.height = min(6, max(2, line_count + 1))
         self._update_popover(event.text_area.text)
 
     def _update_popover(self, text: str) -> None:
