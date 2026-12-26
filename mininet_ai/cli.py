@@ -15,6 +15,7 @@ import time
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 from shutil import rmtree
@@ -46,9 +47,9 @@ from mininet_ai.compiler import (
 from mininet_ai.console.models import ConsoleExitAction, EventFilterMode
 from mininet_ai.coordination import CoordinationMessage, CoordinationOutcome
 from mininet_ai.dependency_logging import RunDiagnostics, WarningIdentity
-from mininet_ai.errors import MininetAIError, describe_failure
+from mininet_ai.errors import MininetAIError, RuntimeOperationError, describe_failure
 from mininet_ai.experiment import ExperimentRuntime, ExperimentRuntimeState
-from mininet_ai.exports import export_managed, export_offline
+from mininet_ai.exports import export_managed, export_offline, resolve_latest_run
 from mininet_ai.log_output import RunLogFormatter, print_event
 from mininet_ai.outcomes import CleanupOutcome, MutationEffects, OperationOutcome
 from mininet_ai.plugins import ProviderRegistries, discover_plugins
@@ -77,6 +78,7 @@ from mininet_ai.specification import (
 from mininet_ai.storage_config import StorageCommand, load_storage_config
 from mininet_ai.substrates import (
     ExternallyStoppableRuntime,
+    PersistedRunRuntime,
     RuntimeSnapshot,
     SubstrateRuntime,
     create_substrate_runtime,
@@ -651,8 +653,8 @@ def _print_console_exit_summary(action: ConsoleExitAction) -> None:
     if action.kind == "detach":
         console.print(
             f"\nDetached from run [bold]{action.run_id}[/bold] (experiment still running).\n"
-            f"Re-attach: mininet-ai console {action.run_id}\n"
-            f"Stop run:  mininet-ai stop {action.run_id}"
+            f"Re-attach: mininet-ai console\n"
+            f"Stop run:  mininet-ai stop"
         )
     elif action.kind == "stop":
         detail = f" ({action.message})" if action.message else ""
@@ -935,8 +937,8 @@ def run(
                     console.print(f"Results: {results_path}")
                 if log_path:
                     console.print(f"Log:     {log_path}")
-                console.print(f"Console: mininet-ai console {run_id}")
-                console.print(f"Stop:    mininet-ai stop {run_id}")
+                console.print("Console: mininet-ai console")
+                console.print("Stop:    mininet-ai stop")
             return
 
         from mininet_ai.console import run_console_app
@@ -1430,9 +1432,188 @@ def run(
         raise typer.Exit(code=1)
 
 
+@dataclass(frozen=True)
+class _ResolvedSubstrateTarget:
+    run_id: str
+    substrate: str
+    runtime: SubstrateRuntime | None = None
+    live_inspection: RunInspection | None = None
+
+
+def _raise_control_error(message: str, code: str) -> None:
+    raise IntentControlError(message, code=code)
+
+
+def _print_ambiguous_runs_table(active: list[RunInspection]) -> None:
+    error_console.print(
+        "[bold yellow]Multiple active runs found; specify a run ID:[/bold yellow]"
+    )
+    table = Table("Run ID", "Experiment", "Substrate", "Started")
+    for item in active:
+        table.add_row(
+            item.run.id,
+            item.experiment_name,
+            item.run.substrate,
+            item.run.started_at.isoformat(),
+        )
+    error_console.print(table)
+
+
+def _resolve_active_inspection(
+    control_dir: Path | None,
+    *,
+    output_format: OutputFormat = OutputFormat.TEXT,
+    start_hint: str = "mininet-ai run <experiment.yaml>",
+) -> RunInspection:
+    client = _operation_or_exit(lambda: IntentClient(control_dir), output_format)
+    active = client.list_active_runs()
+    if not active:
+        message = (
+            f"No active Mininet-AI runs found in {client.directory}; "
+            f"start one with '{start_hint}'"
+        )
+        if output_format == OutputFormat.JSON:
+            _operation_or_exit(
+                lambda: _raise_control_error(message, "runtime.control.no-active-run"),
+                output_format,
+            )
+        error_console.print(f"[bold red]Error:[/bold red] {message}")
+        raise typer.Exit(code=1)
+    if len(active) > 1:
+        if output_format == OutputFormat.JSON:
+            ids = ", ".join(item.run.id for item in active)
+            _operation_or_exit(
+                lambda: _raise_control_error(
+                    f"Multiple active Mininet-AI runs found ({ids}); specify a run ID",
+                    "runtime.control.ambiguous-run",
+                ),
+                output_format,
+            )
+        _print_ambiguous_runs_table(active)
+        raise typer.Exit(code=1)
+    return active[0]
+
+
+def _resolve_substrate_target(
+    run_id: str | None,
+    *,
+    substrate: str | None,
+    control_dir: Path | None,
+    output_format: OutputFormat = OutputFormat.TEXT,
+) -> _ResolvedSubstrateTarget:
+    if run_id is not None:
+        live: RunInspection | None = None
+        if substrate is None:
+            with suppress(IntentControlError):
+                live = IntentClient(control_dir).inspect(run_id, timeout_seconds=1.0)
+            effective_substrate = (
+                live.run.substrate if live is not None else "mininet-ovs"
+            )
+        else:
+            effective_substrate = substrate
+        return _ResolvedSubstrateTarget(
+            run_id=run_id,
+            substrate=effective_substrate,
+            live_inspection=live,
+        )
+
+    client = _operation_or_exit(lambda: IntentClient(control_dir), output_format)
+    active = client.list_active_runs()
+    if substrate is not None:
+        active = [item for item in active if item.run.substrate == substrate]
+    if len(active) == 1:
+        return _ResolvedSubstrateTarget(
+            run_id=active[0].run.id,
+            substrate=active[0].run.substrate,
+            live_inspection=active[0],
+        )
+    if len(active) > 1:
+        if output_format == OutputFormat.JSON:
+            ids = ", ".join(item.run.id for item in active)
+            _operation_or_exit(
+                lambda: _raise_control_error(
+                    f"Multiple active Mininet-AI runs found ({ids}); specify a run ID",
+                    "runtime.control.ambiguous-run",
+                ),
+                output_format,
+            )
+        _print_ambiguous_runs_table(active)
+        raise typer.Exit(code=1)
+
+    if substrate in (None, "mininet-ovs"):
+        candidate_substrate = substrate or "mininet-ovs"
+        candidate_runtime = _runtime_or_exit(candidate_substrate)
+        if isinstance(candidate_runtime, PersistedRunRuntime):
+            persisted = _operation_or_exit(
+                candidate_runtime.persisted_active_run, output_format
+            )
+            if persisted is not None:
+                return _ResolvedSubstrateTarget(
+                    run_id=persisted.id,
+                    substrate=candidate_substrate,
+                    runtime=candidate_runtime,
+                )
+
+    message = (
+        f"No active Mininet-AI runs found in {client.directory}; "
+        "start one with 'mininet-ai run <experiment.yaml>'"
+    )
+    if output_format == OutputFormat.JSON:
+        _operation_or_exit(
+            lambda: _raise_control_error(message, "runtime.control.no-active-run"),
+            output_format,
+        )
+    error_console.print(f"[bold red]Error:[/bold red] {message}")
+    raise typer.Exit(code=1)
+
+
+def _snapshot_for_target(
+    target: _ResolvedSubstrateTarget,
+    *,
+    control_dir: Path | None,
+    output_format: OutputFormat = OutputFormat.TEXT,
+) -> RuntimeSnapshot:
+    runtime = target.runtime or _runtime_or_exit(target.substrate)
+
+    def inspect_target() -> RuntimeSnapshot:
+        try:
+            return runtime.inspect(target.run_id)
+        except RuntimeOperationError as error:
+            if error.code != "runtime.run.unknown":
+                raise
+            live = target.live_inspection
+            if live is None:
+                with suppress(IntentControlError):
+                    live = IntentClient(control_dir).inspect(
+                        target.run_id, timeout_seconds=1.0
+                    )
+            if live is not None and live.run.substrate == target.substrate:
+                return RuntimeSnapshot(
+                    run=live.run,
+                    observed_at=datetime.now(UTC),
+                    resources=live.resources,
+                )
+            raise
+
+    return _operation_or_exit(inspect_target, output_format)
+
+
 @app.command("export")
 def export_results(
-    run_id: Annotated[str, typer.Argument(help="Finalized run identity.")],
+    run_id: Annotated[
+        str | None,
+        typer.Argument(
+            help="Finalized run identity (required unless --latest is passed)."
+        ),
+    ] = None,
+    *,
+    latest: Annotated[
+        bool,
+        typer.Option(
+            "--latest",
+            help="Export the most recently recorded run in --artifact-root.",
+        ),
+    ] = False,
     destination: Annotated[
         Path, typer.Option(help="Exact new bundle directory; parent must exist.")
     ],
@@ -1450,27 +1631,30 @@ def export_results(
     ] = False,
 ) -> None:
     """Export finalized managed evidence as host-readable JSON, logs and artifacts."""
+    if run_id is not None and latest:
+        raise typer.BadParameter("cannot combine RUN_ID with --latest")
+    if run_id is None and not latest:
+        raise typer.BadParameter("provide RUN_ID or pass --latest")
     if not acknowledge_sensitive_data:
         raise typer.BadParameter(
             "export requires --acknowledge-sensitive-data; evidence is not sanitized"
         )
+    root = artifact_root or default_artifact_root()
+    selected_run_id = (
+        run_id
+        if run_id is not None
+        else _operation_or_exit(lambda: resolve_latest_run(root))
+    )
+    if latest:
+        error_console.print(f"Selected latest run: {selected_run_id}")
     complete = _operation_or_exit(
-        lambda: export_managed(
-            artifact_root or default_artifact_root(), run_id, destination
-        )
+        lambda: export_managed(root, selected_run_id, destination)
     )
     console.print(f"Exported: {destination.absolute()}")
     if not complete:
         error_console.print(
             "Warning: export complete, but experiment evidence is incomplete; see manifest.json"
         )
-
-
-def _snapshot_or_exit(
-    substrate: str, run_id: str, output_format=OutputFormat.TEXT
-) -> RuntimeSnapshot:
-    runtime = _runtime_or_exit(substrate)
-    return _operation_or_exit(lambda: runtime.inspect(run_id), output_format)
 
 
 @app.command("export-offline")
@@ -1532,17 +1716,40 @@ def export_offline_results(
 
 @app.command()
 def status(
-    run_id: Annotated[str, typer.Argument(help="Substrate run identifier.")],
+    run_id: Annotated[
+        str | None,
+        typer.Argument(
+            help="Substrate run identifier (auto-detected if omitted and unique)."
+        ),
+    ] = None,
     substrate: Annotated[
-        str, typer.Option("--substrate", help="Runtime adapter name.")
-    ] = "mininet-ovs",
+        str | None,
+        typer.Option(
+            "--substrate",
+            help="Runtime adapter name (auto-detected from active run; defaults to mininet-ovs).",
+        ),
+    ] = None,
+    control_dir: Annotated[
+        Path | None,
+        typer.Option("--control-dir", help="The owner's private control directory."),
+    ] = DEFAULT_CONTROL_DIRECTORY,
     output_format: Annotated[
         OutputFormat, typer.Option("--format", "-f", help="Output format.")
     ] = OutputFormat.TEXT,
 ) -> None:
     """Show lifecycle state for a substrate run."""
 
-    snapshot = _snapshot_or_exit(substrate, run_id, output_format)
+    target = _resolve_substrate_target(
+        run_id,
+        substrate=substrate,
+        control_dir=control_dir,
+        output_format=output_format,
+    )
+    snapshot = _snapshot_for_target(
+        target,
+        control_dir=control_dir,
+        output_format=output_format,
+    )
     info = snapshot.run
     if output_format == OutputFormat.JSON:
         _print_json(snapshot)
@@ -1581,17 +1788,40 @@ def _print_cleanup(cleanup: CleanupOutcome) -> None:
 
 @app.command()
 def topology(
-    run_id: Annotated[str, typer.Argument(help="Substrate run identifier.")],
+    run_id: Annotated[
+        str | None,
+        typer.Argument(
+            help="Substrate run identifier (auto-detected if omitted and unique)."
+        ),
+    ] = None,
     substrate: Annotated[
-        str, typer.Option("--substrate", help="Runtime adapter name.")
-    ] = "mininet-ovs",
+        str | None,
+        typer.Option(
+            "--substrate",
+            help="Runtime adapter name (auto-detected from active run; defaults to mininet-ovs).",
+        ),
+    ] = None,
+    control_dir: Annotated[
+        Path | None,
+        typer.Option("--control-dir", help="The owner's private control directory."),
+    ] = DEFAULT_CONTROL_DIRECTORY,
     output_format: Annotated[
         OutputFormat, typer.Option("--format", "-f", help="Output format.")
     ] = OutputFormat.TEXT,
 ) -> None:
     """Show the normalized resource graph for a substrate run."""
 
-    snapshot = _snapshot_or_exit(substrate, run_id)
+    target = _resolve_substrate_target(
+        run_id,
+        substrate=substrate,
+        control_dir=control_dir,
+        output_format=output_format,
+    )
+    snapshot = _snapshot_for_target(
+        target,
+        control_dir=control_dir,
+        output_format=output_format,
+    )
     if output_format == OutputFormat.JSON:
         _print_json(snapshot)
         return
@@ -1608,10 +1838,19 @@ def topology(
 
 @app.command()
 def stop(
-    run_id: Annotated[str, typer.Argument(help="Substrate run identifier.")],
+    run_id: Annotated[
+        str | None,
+        typer.Argument(
+            help="Substrate run identifier (auto-detected if omitted and unique)."
+        ),
+    ] = None,
     substrate: Annotated[
-        str, typer.Option("--substrate", help="Runtime adapter name.")
-    ] = "mininet-ovs",
+        str | None,
+        typer.Option(
+            "--substrate",
+            help="Runtime adapter name (auto-detected from active run; defaults to mininet-ovs).",
+        ),
+    ] = None,
     control_dir: Annotated[
         Path | None,
         typer.Option("--control-dir", help="The owner's private control directory."),
@@ -1630,29 +1869,46 @@ def stop(
 ) -> None:
     """Stop an owned run, recovering it first if the owner has exited."""
 
-    runtime = _runtime_or_exit(substrate)
+    target = _resolve_substrate_target(
+        run_id,
+        substrate=substrate,
+        control_dir=control_dir,
+        output_format=output_format,
+    )
+    resolved_run_id = target.run_id
+    runtime = target.runtime or _runtime_or_exit(target.substrate)
     if isinstance(runtime, ExternallyStoppableRuntime):
         result = _operation_or_exit(
             lambda: runtime.request_stop(
-                run_id,
+                resolved_run_id,
                 timeout_seconds=timeout_seconds,
             ),
             output_format,
         )
     else:
-        client = IntentClient(control_dir)
-        live_inspection: RunInspection | None = None
-        try:
-            live_inspection = client.inspect(run_id, timeout_seconds=1.0)
-        except IntentControlError:
-            live_inspection = None
-        if live_inspection is not None:
-            client.control(run_id, "stop", timeout_seconds=5.0)
+        live_inspection = target.live_inspection
+        client: IntentClient | None = None
+        if live_inspection is None:
+            with suppress(IntentControlError):
+                client = IntentClient(control_dir)
+                live_inspection = client.inspect(resolved_run_id, timeout_seconds=1.0)
+        else:
+            client = _operation_or_exit(
+                lambda: IntentClient(control_dir), output_format
+            )
+        if live_inspection is not None and client is not None:
+            active_client = client
+            _operation_or_exit(
+                lambda: active_client.control(
+                    resolved_run_id, "stop", timeout_seconds=5.0
+                ),
+                output_format,
+            )
             deadline = monotonic() + timeout_seconds
             stopped = False
             while monotonic() < deadline:
                 try:
-                    client.inspect(run_id, timeout_seconds=0.5)
+                    active_client.inspect(resolved_run_id, timeout_seconds=0.5)
                 except IntentControlError:
                     stopped = True
                     break
@@ -1660,14 +1916,14 @@ def stop(
             if not stopped:
                 error_console.print(
                     f"[bold red]Error:[/bold red] timed out waiting {timeout_seconds:.0f}s "
-                    f"for run {run_id!r} to stop"
+                    f"for run {resolved_run_id!r} to stop"
                 )
                 raise typer.Exit(code=1)
             if output_format == OutputFormat.JSON:
                 console.print_json(
                     json.dumps(
                         {
-                            "runId": run_id,
+                            "runId": resolved_run_id,
                             "substrate": live_inspection.run.substrate,
                             "operation": "succeeded",
                             "state": "stopped",
@@ -1675,9 +1931,11 @@ def stop(
                     )
                 )
             else:
-                console.print(f"Run {run_id}; stop operation: succeeded")
+                console.print(f"Run {resolved_run_id}; stop operation: succeeded")
             return
-        result = _operation_or_exit(lambda: runtime.teardown(run_id), output_format)
+        result = _operation_or_exit(
+            lambda: runtime.teardown(resolved_run_id), output_format
+        )
     if output_format == OutputFormat.JSON:
         _print_json(result)
     else:
@@ -1709,32 +1967,15 @@ def console_command(
 ) -> None:
     """Attach the interactive OpenCode-style console to a live experiment run."""
 
-    client = IntentClient(control_dir)
     if run_id is None:
-        active = client.list_active_runs()
-        if not active:
-            error_console.print(
-                f"[bold red]Error:[/bold red] No active Mininet-AI runs found in "
-                f"{client.directory}; start one with 'mininet-ai run <experiment.yaml> -i'"
-            )
-            raise typer.Exit(code=1)
-        if len(active) > 1:
-            error_console.print(
-                "[bold yellow]Multiple active runs found; specify a run ID:[/bold yellow]"
-            )
-            table = Table("Run ID", "Experiment", "Substrate", "Started")
-            for item in active:
-                table.add_row(
-                    item.run.id,
-                    item.experiment_name,
-                    item.run.substrate,
-                    item.run.started_at.isoformat(),
-                )
-            console.print(table)
-            raise typer.Exit(code=1)
-        inspection = active[0]
+        inspection = _resolve_active_inspection(
+            control_dir,
+            start_hint="mininet-ai run <experiment.yaml> -i",
+        )
     else:
-        inspection = _operation_or_exit(lambda: client.inspect(run_id))
+        inspection = _operation_or_exit(
+            lambda: IntentClient(control_dir).inspect(run_id)
+        )
 
     from mininet_ai.console import run_console_app
 
@@ -1748,10 +1989,20 @@ def console_command(
 
 @app.command(cls=StorageCommand)
 def invoke(
-    run_id: Annotated[str, typer.Argument(help="Running substrate identifier.")],
-    agent_id: Annotated[
-        str, typer.Argument(help="Compiled agent instance identifier.")
+    target_or_run_id: Annotated[
+        str,
+        typer.Argument(
+            metavar="AGENT_ID|RUN_ID",
+            help="Compiled agent instance identifier (or RUN_ID when followed by AGENT_ID; active run is auto-detected when RUN_ID is omitted).",
+        ),
     ],
+    agent_id: Annotated[
+        str | None,
+        typer.Argument(
+            help="Compiled agent instance identifier when RUN_ID is explicitly provided."
+        ),
+    ] = None,
+    *,
     intent: Annotated[
         str,
         typer.Option(
@@ -1791,10 +2042,29 @@ def invoke(
             "[yellow]Deprecated invoke configuration options are ignored; "
             "the foreground owner uses the databases, audit, and plugins configured on run.[/yellow]"
         )
+    if agent_id is not None:
+        resolved_run_id = target_or_run_id
+        resolved_agent_id = agent_id
+    else:
+        inspection = _resolve_active_inspection(
+            control_dir,
+            output_format=output_format,
+        )
+        resolved_run_id = inspection.run.id
+        compiled_agents = {item.id for item in inspection.agents}
+        if (
+            target_or_run_id == resolved_run_id
+            and target_or_run_id not in compiled_agents
+        ):
+            raise typer.BadParameter(
+                f"missing AGENT_ID after run ID {target_or_run_id!r}; "
+                "usage: mininet-ai invoke [RUN_ID] AGENT_ID --intent TEXT"
+            )
+        resolved_agent_id = target_or_run_id
     event = _operation_or_exit(
         lambda: IntentClient(control_dir).submit(
-            run_id,
-            agent_id,
+            resolved_run_id,
+            resolved_agent_id,
             intent,
             timeout_seconds=timeout_seconds,
         )
@@ -1803,14 +2073,19 @@ def invoke(
         _print_json(event)
     else:
         console.print(
-            f"[green]Queued[/green] {event.event_id} for {agent_id}; "
+            f"[green]Queued[/green] {event.event_id} for {resolved_agent_id}; "
             "follow the owner's run log for results"
         )
 
 
 @app.command()
 def agents(
-    run_id: Annotated[str, typer.Argument(help="Running substrate identifier.")],
+    run_id: Annotated[
+        str | None,
+        typer.Argument(
+            help="Running substrate identifier (auto-detected if omitted and unique)."
+        ),
+    ] = None,
     control_dir: Annotated[
         Path | None,
         typer.Option(
@@ -1828,9 +2103,14 @@ def agents(
     ] = OutputFormat.TEXT,
 ) -> None:
     """List live owner agent IDs and whether they accept manual intents."""
+    resolved_run_id = (
+        run_id
+        if run_id is not None
+        else _resolve_active_inspection(control_dir, output_format=output_format).run.id
+    )
     description = _operation_or_exit(
         lambda: IntentClient(control_dir).describe(
-            run_id, timeout_seconds=timeout_seconds
+            resolved_run_id, timeout_seconds=timeout_seconds
         )
     )
     if output_format == OutputFormat.JSON:

@@ -233,3 +233,12 @@ class ExternallyStoppableRuntime(SubstrateRuntime, Protocol):
     ) -> TeardownResult:
         """Request owner teardown and wait for the run to stop."""
         ...
+
+
+@runtime_checkable
+class PersistedRunRuntime(SubstrateRuntime, Protocol):
+    """Optional interface for discovering a persisted active or orphaned run."""
+
+    def persisted_active_run(self) -> RunInfo | None:
+        """Return the currently persisted active or orphaned run, if any."""
+        ...

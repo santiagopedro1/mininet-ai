@@ -586,6 +586,21 @@ class MininetOVSRuntime:
             ),
         )
 
+    def persisted_active_run(self) -> RunInfo | None:
+        """Return the active or orphaned Mininet/OVS run persisted on this host."""
+
+        for run in self._runs.values():
+            if run.info.state != RunState.STOPPED:
+                return run.info
+        try:
+            record = self._state_store.read()
+        except StateStoreError as error:
+            raise RuntimeOperationError(
+                f"could not read Mininet/OVS runtime state: {error}",
+                code="runtime.state.failed",
+            ) from error
+        return record.run if record is not None else None
+
     def request_stop(
         self, run_id: str, *, timeout_seconds: float = 30
     ) -> TeardownResult:

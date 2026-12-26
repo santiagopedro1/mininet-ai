@@ -52,7 +52,8 @@ Key `run` flags:
   the OpenCode-style interactive console once ready. Individual agent/capability
   failures keep the interactive session alive instead of auto-stopping.
 - `-d`, `--detach`: Start the run owner in the background, print its run ID,
-  and exit so you can attach later with `mininet-ai console <run-id>`.
+  and exit so you can attach later with `mininet-ai console` (or
+  `mininet-ai console <run-id>`).
 - `--events important|quiet|all`: Set the initial background event filter for
   `--interactive`.
 - `--intent AGENT=TEXT`: Submit one or more startup intents to agents configured
@@ -108,33 +109,43 @@ Controls and keybindings:
 
 ## Live inspection and control
 
-While a run is active in the foreground, you can inspect and control it from
-another terminal on the same machine as the same OS user:
+While a run is active, you can inspect and control it from another terminal on
+the same machine as the same OS user. When `<run-id>` is omitted, each command
+auto-selects the active run if exactly one is running (or, for `status`,
+`topology`, and `stop` on `mininet-ovs`, falls back to a persisted orphaned
+Mininet run when the owner process has exited):
 
 ```bash
-mininet-ai status <run-id>
-mininet-ai topology <run-id>
-mininet-ai agents <run-id>
-mininet-ai invoke <run-id> <agent-instance-id> --intent 'Your intent text.'
-mininet-ai stop <run-id>
+mininet-ai status [run-id]
+mininet-ai topology [run-id]
+mininet-ai agents [run-id]
+mininet-ai invoke [run-id] <agent-instance-id> --intent 'Your intent text.'
+mininet-ai stop [run-id]
 ```
 
 Behavior and constraints:
 
+- **Auto-detection**: Omitting `<run-id>` succeeds when a single active run
+  exists in `--control-dir` (auto-detecting `--substrate` as well). If zero runs
+  are active, the command exits nonzero; if multiple runs are active (for
+  example, concurrent `fake` runs), it prints a table of active runs and exits
+  nonzero so you can pass `<run-id>` explicitly.
 - **No recompilation**: Live control commands contact the running foreground
   owner over its control socket. Neither `agents` nor `invoke` reads or
   recompiles experiment YAML; editing source files does not affect a running
   experiment.
-- **`agents <run-id>`**: Lists compiled agent instance IDs and whether each
+- **`agents [run-id]`**: Lists compiled agent instance IDs and whether each
   accepts manual intents. With `--format json`, output includes the run ID, plan
   digest, `agents`, and `manualAgents`.
-- **`invoke`**: Queues the intent in the foreground owner's scheduler and returns
-  an accepted event (`--format json`) or its ID. Acceptance is not execution
-  success; follow the owner's log and run ledger for completion or failure.
-  Only agents with a manual trigger accept `invoke`. Intents are limited to
-  8192 characters. There is no automatic retry after a timeout because the
-  owner may have already accepted the intent.
-- **`status` and `topology`**: Both support `--format json`.
+- **`invoke [run-id] <agent-instance-id>`**: `<agent-instance-id>` is always
+  required; `<run-id>` is optional when a single run is active. Queues the
+  intent in the owner's scheduler and returns an accepted event
+  (`--format json`) or its ID. Acceptance is not execution success; follow the
+  owner's log and run ledger for completion or failure. Only agents with a
+  manual trigger accept `invoke`. Intents are limited to 8192 characters. There
+  is no automatic retry after a timeout because the owner may have already
+  accepted the intent.
+- **`status` and `topology`**: Both support `--format json` and `--control-dir`.
 - **Configuration belongs on `run`**: Models, plugins, and storage paths are
   configured on `run`, not on `invoke`.
 

@@ -108,3 +108,102 @@ class CliConsoleTests(unittest.TestCase):
             self.assertEqual(stop_payload["state"], "stopped")
             self.assertTrue((run_results_dir / "summary.md").exists())
             self.assertTrue((run_results_dir / "evidence" / "ledger.json").exists())
+
+    def test_live_commands_auto_resolve_unique_detached_run_without_run_id(
+        self,
+    ) -> None:
+        with TemporaryDirectory() as temporary:
+            control_dir = Path(temporary) / "ctrl"
+            results_dir = Path(temporary) / "results"
+            start = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "mininet_ai",
+                    "run",
+                    str(GETTING_STARTED),
+                    "--detach",
+                    "--format",
+                    "json",
+                    "--control-dir",
+                    str(control_dir),
+                    "--results-dir",
+                    str(results_dir),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            self.assertEqual(start.returncode, 0, start.stderr + start.stdout)
+            payload = json.loads(start.stdout)
+            run_id = payload["runId"]
+            run_results_dir = Path(payload["resultsDir"])
+
+            try:
+                status_res = self.runner.invoke(
+                    app,
+                    ["status", "--control-dir", str(control_dir), "--format", "json"],
+                )
+                self.assertEqual(status_res.exit_code, 0, status_res.output)
+                status_json = json.loads(status_res.stdout)
+                self.assertEqual(status_json["run"]["id"], run_id)
+                self.assertEqual(status_json["run"]["substrate"], "fake")
+                self.assertEqual(status_json["run"]["state"], "running")
+
+                topo_res = self.runner.invoke(
+                    app,
+                    ["topology", "--control-dir", str(control_dir), "--format", "json"],
+                )
+                self.assertEqual(topo_res.exit_code, 0, topo_res.output)
+                topo_json = json.loads(topo_res.stdout)
+                self.assertEqual(topo_json["run"]["id"], run_id)
+                self.assertTrue(len(topo_json["resources"]) > 0)
+
+                agents_res = self.runner.invoke(
+                    app,
+                    ["agents", "--control-dir", str(control_dir), "--format", "json"],
+                )
+                self.assertEqual(agents_res.exit_code, 0, agents_res.output)
+                agents_json = json.loads(agents_res.stdout)
+                self.assertEqual(agents_json["runId"], run_id)
+                target_agent = agents_json["manualAgents"][0]
+
+                invoke_res = self.runner.invoke(
+                    app,
+                    [
+                        "invoke",
+                        target_agent,
+                        "--intent",
+                        "report topology",
+                        "--control-dir",
+                        str(control_dir),
+                        "--format",
+                        "json",
+                    ],
+                )
+                self.assertEqual(invoke_res.exit_code, 0, invoke_res.output)
+                invoke_json = json.loads(invoke_res.stdout)
+                self.assertEqual(invoke_json["subject"], target_agent)
+            finally:
+                stopped = subprocess.run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "mininet_ai",
+                        "stop",
+                        "--control-dir",
+                        str(control_dir),
+                        "--format",
+                        "json",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                    check=False,
+                )
+            self.assertEqual(stopped.returncode, 0, stopped.stderr + stopped.stdout)
+            stop_payload = json.loads(stopped.stdout)
+            self.assertEqual(stop_payload["runId"], run_id)
+            self.assertEqual(stop_payload["state"], "stopped")
+            self.assertTrue((run_results_dir / "summary.md").exists())

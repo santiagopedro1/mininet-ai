@@ -228,6 +228,11 @@ mkdir -p ./results
 mininet-ai export RUN_ID \
   --destination ./results/RUN_ID \
   --acknowledge-sensitive-data
+
+# Or explicitly select the most recently recorded run in the artifact root:
+mininet-ai export --latest \
+  --destination ./results/latest \
+  --acknowledge-sensitive-data
 ```
 
 Managed `export` refuses live/unfinalized runs and untracked writers (including
@@ -247,12 +252,17 @@ mininet-ai export-offline RUN_ID \
   --acknowledge-offline-consistency
 ```
 
-`export` and `export-offline` require `--acknowledge-sensitive-data`, a run ID,
-and an exact new `--destination` whose parent already exists. Offline mode also
-requires `--acknowledge-offline-consistency` and at least one explicit source
-(omitted sources are marked missing). It records operator-supplied provenance
-rather than claiming managed verification. Never blindly copy an active SQLite
-database, merge memory stores, or `chown` existing data automatically.
+`export` requires `--acknowledge-sensitive-data`, either an explicit `RUN_ID`
+or `--latest` (never both), and an exact new `--destination` whose parent
+already exists. When `--latest` is passed, `export` selects the most recently
+recorded run owned by the effective user in `--artifact-root` (refusing if that
+newest run is still active or unfinalized, rather than silently falling back to
+an older run). `export-offline` always requires an explicit `RUN_ID`,
+`--acknowledge-sensitive-data`, `--acknowledge-offline-consistency`, and at
+least one explicit source (omitted sources are marked missing). It records
+operator-supplied provenance rather than claiming managed verification. Never
+blindly copy an active SQLite database, merge memory stores, or `chown`
+existing data automatically.
 
 For bounded-decision runs, the ledger's existing envelope is unchanged: consumers
 must inspect the nested `mininet-ai/agent-execution/v1alpha1` discriminator and
