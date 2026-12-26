@@ -77,8 +77,8 @@ vSwitch, and `root` (`sudo`) privileges:
 sudo uv run mininet-ai run path/to/experiment.yaml --verbose
 # Or start in the interactive console (detach anytime with Ctrl+D):
 sudo uv run mininet-ai run path/to/experiment.yaml -i
-# Attach later to a running experiment:
-mininet-ai console <run-id>
+# Attach later to a running experiment (auto-detects the active run):
+mininet-ai console
 ```
 
 > [!TIP]
@@ -87,15 +87,15 @@ mininet-ai console <run-id>
 > instead of installing them on your host. See
 > [Development VM](docs/vm-environment.md).
 
-While a run is active in the foreground, you can inspect or control it from
-another terminal on the same machine:
+While a run is active, you can inspect or control it from another terminal on
+the same machine (`<run-id>` is optional when a single run is active):
 
 ```bash
-mininet-ai status <run-id>
-mininet-ai topology <run-id>
-mininet-ai agents <run-id>
-mininet-ai invoke <run-id> <agent-instance-id> --intent 'Your intent text.'
-mininet-ai stop <run-id>
+mininet-ai status [run-id]
+mininet-ai topology [run-id]
+mininet-ai agents [run-id]
+mininet-ai invoke [run-id] <agent-instance-id> --intent 'Your intent text.'
+mininet-ai stop [run-id]
 ```
 
 Each run writes logs, databases, summaries, and `evidence/ledger.json` under

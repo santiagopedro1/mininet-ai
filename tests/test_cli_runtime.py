@@ -977,6 +977,205 @@ class RuntimeCLITests(unittest.TestCase):
         self.assertIn("could not contact run", result.output)
         self.assertNotIn("could not submit intent", result.output)
 
+    def test_agents_and_invoke_auto_resolve_or_reject_ambiguous_runs(self) -> None:
+        plan = configured_plan({"message": "done"})
+        rt1 = FakeSubstrateRuntime(run_id_factory=lambda: "auto-run-1")
+        reg1 = ProviderRegistries()
+        register_builtin_providers(reg1, rt1)
+        owner1 = ExperimentRuntime(plan, rt1, reg1)
+        owner1.start()
+        self.addCleanup(owner1.stop)
+
+        with TemporaryDirectory() as temporary:
+            control = Path(temporary) / "control"
+            control.mkdir(mode=0o700)
+
+            # 0 active runs
+            no_agents = self.runner.invoke(
+                app, ["agents", "--control-dir", str(control)]
+            )
+            self.assertEqual(no_agents.exit_code, 1)
+            self.assertIn("No active Mininet-AI runs found", no_agents.output)
+
+            no_agents_json = self.runner.invoke(
+                app, ["agents", "--control-dir", str(control), "--format", "json"]
+            )
+            self.assertEqual(no_agents_json.exit_code, 1)
+            self.assertEqual(
+                json.loads(no_agents_json.stdout)["issue"]["code"],
+                "runtime.control.no-active-run",
+            )
+
+            with (
+                IntentServer(owner1, control),
+                patch("mininet_ai.cli.create_substrate_runtime") as create,
+            ):
+                # 1 active run: agents without run_id
+                agents_ok = self.runner.invoke(
+                    app, ["agents", "--control-dir", str(control), "--format", "json"]
+                )
+                self.assertEqual(agents_ok.exit_code, 0, agents_ok.output)
+                self.assertEqual(json.loads(agents_ok.stdout)["runId"], "auto-run-1")
+
+                # 1 active run: invoke without run_id (only agent_id)
+                invoke_ok = self.runner.invoke(
+                    app,
+                    [
+                        "invoke",
+                        "switch-router@s1",
+                        "--intent",
+                        "inspect",
+                        "--control-dir",
+                        str(control),
+                        "--format",
+                        "json",
+                    ],
+                )
+                self.assertEqual(invoke_ok.exit_code, 0, invoke_ok.output)
+                self.assertEqual(
+                    json.loads(invoke_ok.stdout)["subject"], "switch-router@s1"
+                )
+
+                # invoke with 0 positional arguments is rejected (agent_id required)
+                invoke_no_agent = self.runner.invoke(
+                    app,
+                    [
+                        "invoke",
+                        "--intent",
+                        "inspect",
+                        "--control-dir",
+                        str(control),
+                    ],
+                )
+                self.assertNotEqual(invoke_no_agent.exit_code, 0)
+
+                # invoke passing only run_id without agent_id gives clear error
+                invoke_only_run = self.runner.invoke(
+                    app,
+                    [
+                        "invoke",
+                        "auto-run-1",
+                        "--intent",
+                        "inspect",
+                        "--control-dir",
+                        str(control),
+                    ],
+                )
+                self.assertNotEqual(invoke_only_run.exit_code, 0)
+                self.assertIn("missing AGENT_ID", invoke_only_run.output)
+                create.assert_not_called()
+
+                # 2 active runs: ambiguous without run_id
+                rt2 = FakeSubstrateRuntime(run_id_factory=lambda: "auto-run-2")
+                reg2 = ProviderRegistries()
+                register_builtin_providers(reg2, rt2)
+                owner2 = ExperimentRuntime(plan, rt2, reg2)
+                owner2.start()
+                self.addCleanup(owner2.stop)
+                with IntentServer(owner2, control):
+                    ambig_text = self.runner.invoke(
+                        app, ["agents", "--control-dir", str(control)]
+                    )
+                    self.assertEqual(ambig_text.exit_code, 1)
+                    self.assertIn("Multiple active runs found", ambig_text.output)
+                    self.assertIn("auto-run-1", ambig_text.output)
+                    self.assertIn("auto-run-2", ambig_text.output)
+
+                    ambig_json = self.runner.invoke(
+                        app,
+                        [
+                            "invoke",
+                            "switch-router@s1",
+                            "--intent",
+                            "inspect",
+                            "--control-dir",
+                            str(control),
+                            "--format",
+                            "json",
+                        ],
+                    )
+                    self.assertEqual(ambig_json.exit_code, 1)
+                    self.assertEqual(
+                        json.loads(ambig_json.stdout)["issue"]["code"],
+                        "runtime.control.ambiguous-run",
+                    )
+
+    def test_status_topology_and_stop_auto_resolve_orphaned_mininet_run(self) -> None:
+        from mininet_ai.substrates.mininet_ovs.state import ProcessOwner, RunStateStore
+        from tests.substrates.test_mininet_ovs_runtime import (
+            mininet_plan,
+            recording_runtime,
+            temporary_store,
+        )
+
+        store = temporary_store(self)
+        dead_owner = ProcessOwner(pid=999999, boot_id="dead-boot", start_ticks=1)
+        deployed_owner = recording_runtime(self, state_store=store, owner=dead_owner)
+        run = deployed_owner.deploy(mininet_plan())
+        # Release lock to simulate crashed/exited owner process leaving mininet-ovs.json
+        store.release()
+
+        recovered: list[str] = []
+        inspector_runtime = recording_runtime(
+            self,
+            state_store=RunStateStore(store.state_directory, store.lock_path),
+            recovery=lambda plan, groups: recovered.append(plan.metadata.name),
+        )
+
+        with TemporaryDirectory() as temporary:
+            empty_control = Path(temporary) / "control"
+            empty_control.mkdir(mode=0o700)
+            with patch(
+                "mininet_ai.cli.create_substrate_runtime",
+                return_value=inspector_runtime,
+            ):
+                status_res = self.runner.invoke(
+                    app,
+                    [
+                        "status",
+                        "--control-dir",
+                        str(empty_control),
+                        "--format",
+                        "json",
+                    ],
+                )
+                self.assertEqual(status_res.exit_code, 1, status_res.output)
+                status_payload = json.loads(status_res.stdout)
+                self.assertEqual(status_payload["run"]["id"], run.id)
+                self.assertEqual(
+                    status_payload["run"]["issue"]["code"], "runtime.run.orphaned"
+                )
+
+                topo_res = self.runner.invoke(
+                    app,
+                    [
+                        "topology",
+                        "--control-dir",
+                        str(empty_control),
+                        "--format",
+                        "json",
+                    ],
+                )
+                self.assertEqual(topo_res.exit_code, 0, topo_res.output)
+                self.assertEqual(json.loads(topo_res.stdout)["run"]["id"], run.id)
+
+                stop_res = self.runner.invoke(
+                    app,
+                    [
+                        "stop",
+                        "--control-dir",
+                        str(empty_control),
+                        "--format",
+                        "json",
+                    ],
+                )
+                # Legacy orphan recovery reports unknown cleanup (exit 1) while recovering resources
+                self.assertEqual(stop_res.exit_code, 1, stop_res.output)
+                stop_payload = json.loads(stop_res.stdout)
+                self.assertEqual(stop_payload["run"]["id"], run.id)
+                self.assertEqual(stop_payload["run"]["state"], "stopped")
+                self.assertEqual(len(recovered), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

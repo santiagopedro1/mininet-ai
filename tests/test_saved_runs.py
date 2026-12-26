@@ -693,3 +693,160 @@ def test_agno_checks_database_before_runtime_can_start(tmp_path):
     with pytest.raises(AgentProviderError, match="database"):
         AgnoAgentFactory(database_path=path)
     assert path.read_bytes() == b"not a SQLite database"
+
+
+def test_export_requires_run_id_unless_latest_is_explicitly_passed(tmp_path):
+    from typer.testing import CliRunner
+
+    from mininet_ai.cli import app
+
+    runner = CliRunner()
+    empty_root = tmp_path / "empty-runs"
+    empty_root.mkdir(mode=0o700)
+
+    missing_both = runner.invoke(
+        app,
+        [
+            "export",
+            "--artifact-root",
+            str(empty_root),
+            "--destination",
+            str(tmp_path / "dest-a"),
+            "--acknowledge-sensitive-data",
+        ],
+    )
+    assert missing_both.exit_code != 0
+    assert "provide RUN_ID or pass --latest" in missing_both.output
+
+    both_supplied = runner.invoke(
+        app,
+        [
+            "export",
+            "run-123",
+            "--latest",
+            "--artifact-root",
+            str(empty_root),
+            "--destination",
+            str(tmp_path / "dest-b"),
+            "--acknowledge-sensitive-data",
+        ],
+    )
+    assert both_supplied.exit_code != 0
+    assert "cannot combine RUN_ID with --latest" in both_supplied.output
+
+    no_runs = runner.invoke(
+        app,
+        [
+            "export",
+            "--latest",
+            "--artifact-root",
+            str(empty_root),
+            "--destination",
+            str(tmp_path / "dest-c"),
+            "--acknowledge-sensitive-data",
+        ],
+    )
+    assert no_runs.exit_code != 0
+    assert "no saved runs found" in no_runs.output
+
+
+def test_export_latest_exports_newest_finalized_and_refuses_newer_unfinalized(
+    tmp_path,
+):
+    from typer.testing import CliRunner
+
+    from mininet_ai.cli import app
+    from mininet_ai.saved_runs import read_metadata, write_metadata
+
+    shared_space = tmp_path / "shared"
+    root, first_dir = run_fake(shared_space)
+    time.sleep(0.02)
+    specification = shared_space / "experiment.yaml"
+    control_context = TemporaryDirectory(prefix="mn-")
+    process = subprocess.Popen(
+        [
+            str(Path(sys.executable).parent / "mininet-ai"),
+            "run",
+            str(specification),
+            "--results-dir",
+            str(root),
+            "--control-dir",
+            control_context.name,
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        deadline = time.monotonic() + 10
+        while (
+            not list(Path(control_context.name).glob("*/control.sock"))
+            and process.poll() is None
+        ):
+            if time.monotonic() > deadline:
+                raise AssertionError("second fake run did not start")
+            time.sleep(0.02)
+        process.send_signal(signal.SIGINT)
+        stdout, stderr = process.communicate(timeout=10)
+        assert process.returncode == 0, stdout + stderr
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.communicate()
+        control_context.cleanup()
+
+    run_dirs = sorted(root.glob("run-*"))
+    assert len(run_dirs) == 2
+    second_dir = next(path for path in run_dirs if path != first_dir)
+
+    runner = CliRunner()
+    destination = tmp_path / "latest-bundle"
+    exported = runner.invoke(
+        app,
+        [
+            "export",
+            "--latest",
+            "--artifact-root",
+            str(root),
+            "--destination",
+            str(destination),
+            "--acknowledge-sensitive-data",
+        ],
+    )
+    assert exported.exit_code == 0, exported.output
+    manifest = json.loads((destination / "manifest.json").read_text())
+    assert manifest["run_id"] == second_dir.name
+    assert (destination / "EXPORT_COMPLETE").is_file()
+
+    # If a newer run exists that is NOT finalized, --latest must not silently fall back to an older run.
+    time.sleep(0.02)
+    third_id = "run-unfinalized-newest"
+    third_dir = root / third_id
+    third_dir.mkdir(mode=0o700)
+    base_meta = read_metadata(second_dir, second_dir.name)
+    unfinalized_meta = base_meta.model_copy(
+        update={
+            "run_id": third_id,
+            "lifecycle": "running",
+            "finalized": False,
+        }
+    )
+    write_metadata(third_dir, unfinalized_meta)
+
+    refused_dest = tmp_path / "refused-bundle"
+    refused = runner.invoke(
+        app,
+        [
+            "export",
+            "--latest",
+            "--artifact-root",
+            str(root),
+            "--destination",
+            str(refused_dest),
+            "--acknowledge-sensitive-data",
+        ],
+    )
+    assert refused.exit_code != 0
+    assert third_id in refused.output
+    assert "not safely finalized" in refused.output
+    assert not (refused_dest / "EXPORT_COMPLETE").exists()

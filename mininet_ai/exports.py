@@ -21,6 +21,7 @@ from mininet_ai.errors import MininetAIError
 from mininet_ai.evidence_reader import read_ledger
 from mininet_ai.outcomes import CleanupOutcome, MutationEffects, OperationFailure
 from mininet_ai.saved_runs import (
+    RunMetadata,
     SourceLocks,
     absolute,
     identity,
@@ -415,6 +416,75 @@ def _bundle(
         if final_fd is not None:
             os.close(final_fd)
         os.close(parent)
+
+
+def resolve_latest_run(root: Path) -> str:
+    """Resolve the most recently recorded run owned by the current user in root."""
+    root = absolute(root)
+    try:
+        root_fd = open_private_directory(root, create=False, private_levels=0)
+    except (FileNotFoundError, OSError) as error:
+        raise ExportError(f"no saved runs found in {root}: {error}") from error
+
+    candidates: list[tuple[int, int, int, str]] = []
+    current_uid = os.geteuid()
+    try:
+        for name in sorted(os.listdir(root_fd)):
+            if name in {"memory", "control"} or name.startswith("."):
+                continue
+            try:
+                dir_stat = os.stat(name, dir_fd=root_fd, follow_symlinks=False)
+            except OSError:
+                continue
+            if (
+                not stat.S_ISDIR(dir_stat.st_mode)
+                or dir_stat.st_uid != current_uid
+                or stat.S_IMODE(dir_stat.st_mode) & 0o077
+            ):
+                continue
+            entry_dir = root / name
+            try:
+                meta_fd = open_source(entry_dir / "run.json")
+            except FileNotFoundError:
+                continue
+            except OSError as error:
+                raise ExportError(
+                    f"cannot inspect saved run metadata {entry_dir / 'run.json'}: {error}"
+                ) from error
+            with os.fdopen(meta_fd) as stream:
+                try:
+                    meta_stat = os.fstat(stream.fileno())
+                    raw = json.load(stream)
+                    metadata = RunMetadata.model_validate(raw)
+                except (OSError, ValueError) as error:
+                    raise ExportError(
+                        f"invalid run metadata in {entry_dir / 'run.json'}: {error}"
+                    ) from error
+            if metadata.schema_version != 1:
+                raise ExportError(
+                    f"unsupported run metadata version {metadata.schema_version} in {entry_dir / 'run.json'}"
+                )
+            if metadata.owner_uid != current_uid:
+                continue
+            if run_directory(root, metadata.run_id) != entry_dir:
+                raise ExportError(
+                    f"run metadata identity mismatch in {entry_dir / 'run.json'}"
+                )
+            candidates.append(
+                (
+                    meta_stat.st_mtime_ns,
+                    meta_stat.st_ctime_ns,
+                    metadata.owner.start_ticks,
+                    metadata.run_id,
+                )
+            )
+    finally:
+        os.close(root_fd)
+
+    if not candidates:
+        raise ExportError(f"no saved runs found in {root}")
+    candidates.sort()
+    return candidates[-1][3]
 
 
 def export_managed(root: Path, run_id: str, destination: Path) -> bool:
