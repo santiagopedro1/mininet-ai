@@ -1,0 +1,400 @@
+/* OpenCode-inspired borderless dark surface styling for Mininet-AI Console */
+
+Screen {
+    background: $background;
+    color: $text;
+    layout: vertical;
+}
+
+/* Main workspace splits transcript+composer on the left, collapsible sidebar on the right */
+#workspace {
+    width: 1fr;
+    height: 1fr;
+    layout: horizontal;
+}
+
+#main-column {
+    width: 1fr;
+    height: 1fr;
+    layout: vertical;
+    padding: 1 2 0 2;
+}
+
+#main-column.hero-mode {
+    align: center middle;
+    padding: 2 3;
+}
+
+/* Hero empty state (centered above and below Composer in hero-mode) */
+#hero-view {
+    width: 100%;
+    max-width: 78;
+    height: auto;
+    align: center middle;
+    margin-bottom: 1;
+}
+
+#hero-logo {
+    width: 100%;
+    height: auto;
+    text-align: center;
+    color: $text;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+#hero-subtitle {
+    width: 100%;
+    height: auto;
+    text-align: center;
+    color: $text-muted;
+    margin-bottom: 1;
+}
+
+#hero-shortcuts {
+    width: 64;
+    height: auto;
+    layout: grid;
+    grid-size: 2 3;
+    grid-rows: 1;
+    grid-gutter: 0 3;
+    margin-top: 1;
+    color: $text-muted;
+}
+
+.hero-shortcut {
+    width: 1fr;
+    height: 1;
+    color: $text-muted;
+}
+
+/* Transcript */
+#transcript-view {
+    width: 1fr;
+    height: 1fr;
+    overflow-y: auto;
+    padding-right: 1;
+}
+
+#transcript-view.hidden,
+#hero-view.hidden,
+#hero-shortcuts.hidden,
+#session-sidebar.hidden,
+#popover-menu.hidden {
+    display: none;
+}
+
+/* Borderless cards with thick left accent bar */
+UserTurnCard {
+    width: 1fr;
+    height: auto;
+    background: $surface;
+    border-left: thick $primary;
+    padding: 1 2;
+    margin-bottom: 1;
+}
+
+.turn-header {
+    width: 1fr;
+    height: auto;
+    color: $text-muted;
+    margin-bottom: 1;
+}
+
+.turn-body {
+    width: 1fr;
+    height: auto;
+    color: $text;
+}
+
+AgentTurnCard {
+    width: 1fr;
+    height: auto;
+    background: $panel;
+    border-left: thick $accent;
+    padding: 1 2;
+    margin-bottom: 1;
+}
+
+AgentTurnCard.status-failed,
+AgentTurnCard.status-rejected {
+    border-left: thick $error;
+}
+
+AgentTurnCard.status-running,
+AgentTurnCard.status-queued {
+    border-left: thick $warning;
+}
+
+.proposals-list {
+    width: 1fr;
+    height: auto;
+    margin-bottom: 1;
+}
+
+.agent-live-status {
+    width: 1fr;
+    height: auto;
+    color: $warning;
+    margin-bottom: 1;
+}
+
+.agent-markdown {
+    width: 1fr;
+    height: auto;
+    padding: 0;
+    margin: 0;
+}
+
+.turn-footer {
+    width: 1fr;
+    height: auto;
+    color: $text-muted;
+    margin-top: 1;
+}
+
+/* Collapsible proposal items inside AgentTurnCard */
+ProposalItem {
+    width: 1fr;
+    height: auto;
+    background: $surface;
+    padding: 0 1;
+    margin-bottom: 0;
+    border-left: tall $accent;
+}
+
+ProposalItem:hover {
+    background: $boost;
+}
+
+ProposalItem.badge-pass {
+    border-left: tall $success;
+}
+
+ProposalItem.badge-fail {
+    border-left: tall $error;
+}
+
+ProposalItem.badge-warn {
+    border-left: tall $warning;
+}
+
+ProposalItem.badge-info {
+    border-left: tall $primary;
+}
+
+.proposal-summary {
+    width: 1fr;
+    height: 1;
+    layout: horizontal;
+}
+
+.proposal-title {
+    width: 1fr;
+    height: 1;
+    color: $text;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+.proposal-badge {
+    width: auto;
+    height: 1;
+    padding: 0 1;
+    text-style: bold;
+}
+
+.proposal-details {
+    width: 1fr;
+    height: auto;
+    color: $text-muted;
+    padding: 1 1 1 2;
+    background: $background;
+    display: none;
+}
+
+ProposalItem.expanded .proposal-details {
+    display: block;
+}
+
+/* Single-line inline background event strip */
+EventStrip {
+    width: 1fr;
+    height: auto;
+    background: $surface;
+    border-left: tall $warning;
+    color: $text;
+    padding: 0 1;
+    margin-bottom: 1;
+}
+
+/* Popover menu above composer */
+#popover-menu {
+    width: 100%;
+    max-width: 78;
+    height: auto;
+    max-height: 8;
+    background: $panel;
+    border: tall $accent;
+    margin-bottom: 0;
+}
+
+/* OpenCode-style Composer */
+#composer-anchor {
+    width: 1fr;
+    height: auto;
+    margin-top: 1;
+    margin-bottom: 1;
+}
+
+#composer-anchor.hero-mode {
+    width: 100%;
+    max-width: 78;
+    height: auto;
+    margin-top: 0;
+    margin-bottom: 1;
+}
+
+ComposerBox {
+    width: 1fr;
+    height: auto;
+    background: $surface;
+    border-left: thick $accent;
+    padding: 1 2;
+}
+
+ComposerBox.agent-primary {
+    border-left: thick $accent;
+}
+
+ComposerBox.agent-alt {
+    border-left: thick $success;
+}
+
+ComposerBox.agent-tertiary {
+    border-left: thick $primary;
+}
+
+ComposerBox.agent-obs {
+    border-left: thick $warning;
+}
+
+ComposerInput {
+    width: 1fr;
+    height: 2;
+    min-height: 2;
+    max-height: 6;
+    background: $surface;
+    border: none;
+    padding: 0;
+    margin-bottom: 1;
+}
+
+ComposerInput:focus {
+    border: none;
+}
+
+#composer-meta {
+    width: 1fr;
+    height: 1;
+    layout: horizontal;
+    color: $text-muted;
+}
+
+#composer-meta-left {
+    width: 1fr;
+    height: 1;
+    layout: horizontal;
+    color: $text-muted;
+}
+
+#composer-agent-pill {
+    width: auto;
+    height: 1;
+    padding: 0 1 0 0;
+    color: $accent;
+    text-style: bold;
+    text-wrap: nowrap;
+}
+
+ComposerBox.agent-alt #composer-agent-pill {
+    color: $success;
+}
+
+ComposerBox.agent-tertiary #composer-agent-pill {
+    color: $primary;
+}
+
+ComposerBox.agent-obs #composer-agent-pill {
+    color: $warning;
+}
+
+#composer-model-label {
+    width: auto;
+    height: 1;
+    color: $text-muted;
+    margin-left: 1;
+    text-wrap: nowrap;
+}
+
+#composer-hints {
+    width: auto;
+    height: 1;
+    color: $text-muted;
+    text-wrap: nowrap;
+}
+
+/* Collapsible right sidebar */
+SessionSidebar {
+    width: 32;
+    height: 1fr;
+    background: $panel;
+    border-left: tall $surface-lighten-1;
+    padding: 1 2;
+    overflow-y: auto;
+}
+
+.sb-section {
+    width: 1fr;
+    height: auto;
+    margin-bottom: 1;
+}
+
+.sb-title {
+    width: 1fr;
+    height: 1;
+    color: $text-muted;
+    text-style: bold;
+    margin-bottom: 0;
+}
+
+.sb-body {
+    width: 1fr;
+    height: auto;
+    color: $text;
+}
+
+/* 1-line bottom global status footer */
+StatusFooter {
+    width: 1fr;
+    height: 1;
+    background: $panel;
+    color: $text-muted;
+    padding: 0 2;
+    layout: horizontal;
+}
+
+#footer-left {
+    width: 1fr;
+    height: 1;
+    color: $text-muted;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#footer-right {
+    width: auto;
+    height: 1;
+    color: $text-muted;
+    text-wrap: nowrap;
+}

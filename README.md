@@ -75,6 +75,10 @@ vSwitch, and `root` (`sudo`) privileges:
 
 ```bash
 sudo uv run mininet-ai run path/to/experiment.yaml --verbose
+# Or start in the interactive console (detach anytime with Ctrl+D):
+sudo uv run mininet-ai run path/to/experiment.yaml -i
+# Attach later to a running experiment:
+mininet-ai console <run-id>
 ```
 
 > [!TIP]

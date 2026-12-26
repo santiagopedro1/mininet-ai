@@ -7,12 +7,17 @@ import logging
 import os
 import signal
 import stat
+import subprocess
+import sys
+import tempfile
 import threading
+import time
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
+from shutil import rmtree
 from time import monotonic
 from types import FrameType
 from typing import Annotated, Self, cast
@@ -38,6 +43,7 @@ from mininet_ai.compiler import (
     load_deployment_plan,
     save_deployment_plan,
 )
+from mininet_ai.console.models import ConsoleExitAction, EventFilterMode
 from mininet_ai.coordination import CoordinationMessage, CoordinationOutcome
 from mininet_ai.dependency_logging import RunDiagnostics, WarningIdentity
 from mininet_ai.errors import MininetAIError, describe_failure
@@ -58,7 +64,9 @@ from mininet_ai.runtime import (
 from mininet_ai.runtime.control import (
     DEFAULT_CONTROL_DIRECTORY,
     IntentClient,
+    IntentControlError,
     IntentServer,
+    RunInspection,
 )
 from mininet_ai.saved_runs import RunEvidence
 from mininet_ai.specification import (
@@ -344,7 +352,7 @@ class _RunProgress:
 
 
 class _ReportingAuditSink:
-    """Persist audit events to the ledger and mirror concise progress."""
+    """Persist audit events to the ledger, mirror progress, and fan out live."""
 
     def __init__(
         self,
@@ -352,15 +360,22 @@ class _ReportingAuditSink:
         progress: _RunProgress,
         *,
         on_failure: Callable[[], None],
+        on_event: Callable[[AuditEvent], None] | None = None,
+        stop_on_failure: bool = True,
     ) -> None:
         self._ledger = LedgerAuditSink(ledger)
         self._progress = progress
         self._on_failure = on_failure
+        self._on_event = on_event
+        self._stop_on_failure = stop_on_failure
 
     def write(self, event: AuditEvent) -> None:
         self._ledger.write(event)
         self._progress.audit(event)
-        if event.type in _FAILED_AUDIT_EVENTS:
+        if self._on_event is not None:
+            with suppress(Exception):
+                self._on_event(event)
+        if self._stop_on_failure and event.type in _FAILED_AUDIT_EVENTS:
             self._progress.info("Runtime failure detected; requesting automatic stop")
             self._on_failure()
 
@@ -619,6 +634,129 @@ def plan(
         _print_text_plan(deployment_plan)
 
 
+def _write_owner_ready(path: Path | None, payload: dict[str, object]) -> None:
+    if path is None:
+        return
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        temp_path = path.with_suffix(".tmp")
+        temp_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        os.chmod(temp_path, 0o600)
+        os.replace(temp_path, path)
+    except OSError:
+        pass
+
+
+def _print_console_exit_summary(action: ConsoleExitAction) -> None:
+    if action.kind == "detach":
+        console.print(
+            f"\nDetached from run [bold]{action.run_id}[/bold] (experiment still running).\n"
+            f"Re-attach: mininet-ai console {action.run_id}\n"
+            f"Stop run:  mininet-ai stop {action.run_id}"
+        )
+    elif action.kind == "stop":
+        detail = f" ({action.message})" if action.message else ""
+        console.print(f"\nStopped run [bold]{action.run_id}[/bold]{detail}.")
+    else:
+        error_console.print(
+            f"\n[bold red]Error:[/bold red] console exited for run {action.run_id}: "
+            f"{action.message or 'unknown error'}"
+        )
+        raise typer.Exit(code=1)
+
+
+def _spawn_detached_owner(
+    *,
+    experiment: Path,
+    initial_intents: list[str],
+    stop_after_intents: bool,
+    discover: bool,
+    verbose: bool,
+    storage_config: Path | None,
+    results_dir: Path | None,
+    control_dir: Path | None,
+    timeout_seconds: float = 60.0,
+) -> tuple[subprocess.Popen[bytes], dict[str, object], Path]:
+    ready_dir = Path(tempfile.mkdtemp(prefix="mininet-ai-owner-"))
+    os.chmod(ready_dir, 0o700)
+    ready_file = ready_dir / "ready.json"
+    startup_log = ready_dir / "startup.log"
+
+    cmd = [
+        sys.executable,
+        "-m",
+        "mininet_ai",
+        "run",
+        str(experiment.absolute()),
+        "--keep-alive-on-failure",
+        "--_owner-ready-file",
+        str(ready_file),
+    ]
+    for declaration in initial_intents:
+        cmd.extend(["--intent", declaration])
+    if stop_after_intents:
+        cmd.append("--stop-after-intents")
+    if discover:
+        cmd.append("--discover-plugins")
+    if verbose:
+        cmd.append("--verbose")
+    if storage_config is not None:
+        cmd.extend(["--storage-config", str(storage_config.absolute())])
+    if results_dir is not None:
+        cmd.extend(["--results-dir", str(results_dir.absolute())])
+    if control_dir is not None:
+        cmd.extend(["--control-dir", str(control_dir.absolute())])
+
+    log_fd = os.open(startup_log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        with os.fdopen(log_fd, "wb") as log_handle:
+            process = subprocess.Popen(
+                cmd,
+                start_new_session=True,
+                stdin=subprocess.DEVNULL,
+                stdout=log_handle,
+                stderr=log_handle,
+                close_fds=True,
+            )
+    except Exception as error:
+        rmtree(ready_dir, ignore_errors=True)
+        error_console.print(
+            f"[bold red]Error:[/bold red] could not launch background run owner: {error}"
+        )
+        raise typer.Exit(code=1) from error
+
+    deadline = monotonic() + timeout_seconds
+    while monotonic() < deadline:
+        if ready_file.exists():
+            try:
+                data = json.loads(ready_file.read_text(encoding="utf-8"))
+            except OSError, ValueError:
+                time.sleep(0.05)
+                continue
+            if data.get("status") == "running":
+                return process, data, ready_dir
+            error_msg = str(data.get("error") or "owner failed during startup")
+            rmtree(ready_dir, ignore_errors=True)
+            error_console.print(f"[bold red]Error:[/bold red] {error_msg}")
+            raise typer.Exit(code=1)
+        exit_code = process.poll()
+        if exit_code is not None:
+            details = ""
+            with suppress(OSError):
+                details = startup_log.read_text(encoding="utf-8").strip()
+            rmtree(ready_dir, ignore_errors=True)
+            message = details or f"background owner exited with status {exit_code}"
+            error_console.print(f"[bold red]Error:[/bold red] {message}")
+            raise typer.Exit(code=exit_code or 1)
+        time.sleep(0.05)
+
+    rmtree(ready_dir, ignore_errors=True)
+    error_console.print(
+        f"[bold red]Error:[/bold red] timed out waiting {timeout_seconds:.0f}s for run owner startup"
+    )
+    raise typer.Exit(code=1)
+
+
 @app.command(cls=StorageCommand)
 def run(
     experiment: Annotated[
@@ -695,6 +833,37 @@ def run(
             "--control-dir", help="Private directory for local intent submission."
         ),
     ] = DEFAULT_CONTROL_DIRECTORY,
+    interactive: Annotated[
+        bool,
+        typer.Option(
+            "--interactive",
+            "-i",
+            help="Launch the interactive OpenCode-style console once the run is active.",
+        ),
+    ] = False,
+    detach: Annotated[
+        bool,
+        typer.Option(
+            "--detach",
+            "-d",
+            help="Run the experiment owner in the background and print its run ID.",
+        ),
+    ] = False,
+    events: Annotated[
+        EventFilterMode,
+        typer.Option(
+            "--events",
+            help="Initial background event filter for --interactive (important, quiet, all).",
+        ),
+    ] = EventFilterMode.IMPORTANT,
+    keep_alive_on_failure: Annotated[
+        bool,
+        typer.Option("--keep-alive-on-failure", hidden=True),
+    ] = False,
+    owner_ready_file: Annotated[
+        Path | None,
+        typer.Option("--_owner-ready-file", hidden=True),
+    ] = None,
 ) -> None:
     """Own a complete continuous experiment until interrupted or stopped.
 
@@ -703,6 +872,19 @@ def run(
     complete recorded structured responses in evidence/ledger.json there.
     These private derived views are not an export or proof of experiment success.
     """
+
+    if interactive and detach:
+        raise typer.BadParameter("cannot combine --interactive and --detach")
+    if dry_run and (interactive or detach):
+        raise typer.BadParameter(
+            "cannot combine --dry-run with --interactive or --detach"
+        )
+    if interactive and output_format == OutputFormat.JSON:
+        raise typer.BadParameter("cannot combine --interactive with --format json")
+    if interactive and stop_after_intents:
+        raise typer.BadParameter(
+            "cannot combine --interactive with --stop-after-intents"
+        )
 
     storage = load_storage_config(storage_config)
     log_file = storage.get("log_file")
@@ -715,6 +897,62 @@ def run(
             _print_json(deployment_plan)
         else:
             _print_text_plan(deployment_plan)
+        return
+
+    if interactive or detach:
+        process, ready, ready_dir = _spawn_detached_owner(
+            experiment=experiment,
+            initial_intents=initial_intents,
+            stop_after_intents=stop_after_intents,
+            discover=discover,
+            verbose=verbose,
+            storage_config=storage_config,
+            results_dir=results_dir,
+            control_dir=control_dir,
+        )
+        run_id = str(ready["runId"])
+        results_path = str(ready.get("resultsDir") or "")
+        log_path = str(ready.get("logFile") or "")
+        rmtree(ready_dir, ignore_errors=True)
+        if detach:
+            if output_format == OutputFormat.JSON:
+                console.print_json(
+                    json.dumps(
+                        {
+                            "runId": run_id,
+                            "substrate": ready.get("substrate"),
+                            "resultsDir": results_path or None,
+                            "logFile": log_path or None,
+                            "pid": process.pid,
+                        }
+                    )
+                )
+            else:
+                console.print(
+                    f"[green]Started[/green] run [bold]{run_id}[/bold] (pid {process.pid})"
+                )
+                if results_path:
+                    console.print(f"Results: {results_path}")
+                if log_path:
+                    console.print(f"Log:     {log_path}")
+                console.print(f"Console: mininet-ai console {run_id}")
+                console.print(f"Stop:    mininet-ai stop {run_id}")
+            return
+
+        from mininet_ai.console import run_console_app
+
+        inspection = _operation_or_exit(
+            lambda: IntentClient(control_dir).inspect(run_id)
+        )
+        action = run_console_app(
+            inspection,
+            control_dir=control_dir,
+            initial_filter=events,
+        )
+        if action.kind == "stop":
+            with suppress(subprocess.TimeoutExpired):
+                process.wait(timeout=5)
+        _print_console_exit_summary(action)
         return
 
     root_selection = "--results-dir" if results_dir is not None else "default"
@@ -923,6 +1161,30 @@ def run(
             if has_agno_agents
             else None
         )
+        server_ref: list[IntentServer] = []
+
+        def _on_invocation(record: ContinuousInvocationRecord) -> None:
+            if intent_tracker is not None:
+                intent_tracker.complete(record)
+            if server_ref:
+                with suppress(Exception):
+                    server_ref[0].publish_invocation_completed(record)
+
+        def _on_runtime_event(event: RuntimeEvent) -> None:
+            if server_ref:
+                with suppress(Exception):
+                    server_ref[0].publish_runtime_event(event)
+
+        def _on_runtime_issue(issue: object) -> None:
+            if server_ref:
+                with suppress(Exception):
+                    server_ref[0].publish_runtime_issue(issue)  # type: ignore[arg-type]
+
+        def _on_audit_event(event: AuditEvent) -> None:
+            if server_ref:
+                with suppress(Exception):
+                    server_ref[0].publish_audit_event(event)
+
         owner = ExperimentRuntime(
             deployment_plan,
             substrate,
@@ -932,6 +1194,8 @@ def run(
                     ledger,
                     progress,
                     on_failure=stop_latch.request_stop,
+                    on_event=_on_audit_event,
+                    stop_on_failure=not keep_alive_on_failure,
                 )
             ),
             agent_factory=agno_factory,
@@ -941,9 +1205,9 @@ def run(
                 PluginManifest(group=plugin.group, name=plugin.name)
                 for plugin in loaded
             ),
-            invocation_listener=(
-                intent_tracker.complete if intent_tracker is not None else None
-            ),
+            invocation_listener=_on_invocation,
+            runtime_event_listener=_on_runtime_event,
+            runtime_issue_listener=_on_runtime_issue,
         )
         with stop_latch:
             run_info = owner.start()
@@ -957,8 +1221,24 @@ def run(
                 on_submit=lambda event: progress.info(
                     f"Queued terminal intent {event.event_id} for agent {event.subject}"
                 ),
+                on_stop_request=stop_latch.request_stop,
+                results_dir=artifacts.directory if artifacts is not None else None,
+                ledger_db=ledger_db,
             )
             intent_server.__enter__()
+            server_ref.append(intent_server)
+            _write_owner_ready(
+                owner_ready_file,
+                {
+                    "status": "running",
+                    "runId": run_info.id,
+                    "substrate": run_info.substrate,
+                    "resultsDir": str(artifacts.directory)
+                    if artifacts is not None
+                    else None,
+                    "logFile": str(log_file),
+                },
+            )
             progress.info(f"Control endpoint: {intent_server.path}", visible=True)
             progress.info(
                 f"Run {run_info.id} is active on {run_info.substrate}", visible=True
@@ -993,6 +1273,11 @@ def run(
             "source": str(log_file),
         }
         progress.error(f"Run {reserved_id} startup/operation failed: {error}")
+        if intent_server is None:
+            _write_owner_ready(
+                owner_ready_file,
+                {"status": "failed", "error": str(error) or type(error).__name__},
+            )
         error_console.print(
             "Run failed; diagnostic output retained. For storage errors use --results-dir on a private local filesystem supporting SQLite locking."
         )
@@ -1327,6 +1612,10 @@ def stop(
     substrate: Annotated[
         str, typer.Option("--substrate", help="Runtime adapter name.")
     ] = "mininet-ovs",
+    control_dir: Annotated[
+        Path | None,
+        typer.Option("--control-dir", help="The owner's private control directory."),
+    ] = DEFAULT_CONTROL_DIRECTORY,
     timeout_seconds: Annotated[
         float,
         typer.Option(
@@ -1351,6 +1640,43 @@ def stop(
             output_format,
         )
     else:
+        client = IntentClient(control_dir)
+        live_inspection: RunInspection | None = None
+        try:
+            live_inspection = client.inspect(run_id, timeout_seconds=1.0)
+        except IntentControlError:
+            live_inspection = None
+        if live_inspection is not None:
+            client.control(run_id, "stop", timeout_seconds=5.0)
+            deadline = monotonic() + timeout_seconds
+            stopped = False
+            while monotonic() < deadline:
+                try:
+                    client.inspect(run_id, timeout_seconds=0.5)
+                except IntentControlError:
+                    stopped = True
+                    break
+                time.sleep(0.1)
+            if not stopped:
+                error_console.print(
+                    f"[bold red]Error:[/bold red] timed out waiting {timeout_seconds:.0f}s "
+                    f"for run {run_id!r} to stop"
+                )
+                raise typer.Exit(code=1)
+            if output_format == OutputFormat.JSON:
+                console.print_json(
+                    json.dumps(
+                        {
+                            "runId": run_id,
+                            "substrate": live_inspection.run.substrate,
+                            "operation": "succeeded",
+                            "state": "stopped",
+                        }
+                    )
+                )
+            else:
+                console.print(f"Run {run_id}; stop operation: succeeded")
+            return
         result = _operation_or_exit(lambda: runtime.teardown(run_id), output_format)
     if output_format == OutputFormat.JSON:
         _print_json(result)
@@ -1359,6 +1685,65 @@ def stop(
         _print_cleanup(result.cleanup)
     if not result.succeeded:
         raise typer.Exit(code=1)
+
+
+@app.command("console")
+def console_command(
+    run_id: Annotated[
+        str | None,
+        typer.Argument(
+            help="Running experiment identifier (auto-detected if omitted and unique)."
+        ),
+    ] = None,
+    control_dir: Annotated[
+        Path | None,
+        typer.Option("--control-dir", help="The owner's private control directory."),
+    ] = DEFAULT_CONTROL_DIRECTORY,
+    events: Annotated[
+        EventFilterMode,
+        typer.Option(
+            "--events",
+            help="Initial background event filter (important, quiet, all).",
+        ),
+    ] = EventFilterMode.IMPORTANT,
+) -> None:
+    """Attach the interactive OpenCode-style console to a live experiment run."""
+
+    client = IntentClient(control_dir)
+    if run_id is None:
+        active = client.list_active_runs()
+        if not active:
+            error_console.print(
+                f"[bold red]Error:[/bold red] No active Mininet-AI runs found in "
+                f"{client.directory}; start one with 'mininet-ai run <experiment.yaml> -i'"
+            )
+            raise typer.Exit(code=1)
+        if len(active) > 1:
+            error_console.print(
+                "[bold yellow]Multiple active runs found; specify a run ID:[/bold yellow]"
+            )
+            table = Table("Run ID", "Experiment", "Substrate", "Started")
+            for item in active:
+                table.add_row(
+                    item.run.id,
+                    item.experiment_name,
+                    item.run.substrate,
+                    item.run.started_at.isoformat(),
+                )
+            console.print(table)
+            raise typer.Exit(code=1)
+        inspection = active[0]
+    else:
+        inspection = _operation_or_exit(lambda: client.inspect(run_id))
+
+    from mininet_ai.console import run_console_app
+
+    action = run_console_app(
+        inspection,
+        control_dir=control_dir,
+        initial_filter=events,
+    )
+    _print_console_exit_summary(action)
 
 
 @app.command(cls=StorageCommand)

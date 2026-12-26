@@ -10,7 +10,8 @@ mininet-ai ...` inside the optional Vagrant VM).
 | --- | --- | --- |
 | `validate` | Validate experiment, blueprint, and capability YAML | No |
 | `plan` | Compile a deterministic deployment plan | No |
-| `run` | Deploy and execute an experiment (or `--dry-run`) | Only for `mininet-ovs` (without `--dry-run`) |
+| `run` | Deploy and execute an experiment (or `--dry-run`, `-i`, `--detach`) | Only for `mininet-ovs` (without `--dry-run`) |
+| `console` | Attach the interactive TUI console to a live run | Same host/user as `run` |
 | `status` | Query a live run's status | Same host/user as `run` |
 | `topology` | Inspect a live run's topology | Same host/user as `run` |
 | `agents` | List compiled agent instances and manual-trigger support | Same host/user as `run` |
@@ -47,6 +48,13 @@ Vagrant VM with `sudo scripts/vm-run.sh mininet-ai run ...`).
 
 Key `run` flags:
 
+- `-i`, `--interactive`: Start the run owner in a detached session and attach
+  the OpenCode-style interactive console once ready. Individual agent/capability
+  failures keep the interactive session alive instead of auto-stopping.
+- `-d`, `--detach`: Start the run owner in the background, print its run ID,
+  and exit so you can attach later with `mininet-ai console <run-id>`.
+- `--events important|quiet|all`: Set the initial background event filter for
+  `--interactive`.
 - `--intent AGENT=TEXT`: Submit one or more startup intents to agents configured
   with a manual trigger.
 - `--stop-after-intents`: Stop automatically once all submitted startup intents
@@ -67,6 +75,36 @@ Key `run` flags:
 
 Startup announces the recorded run ID and absolute results directory on stderr;
 final reporting repeats them where possible.
+
+## Interactive console
+
+Launch a live experiment straight into the interactive Textual console, or
+attach to an already-running owner:
+
+```bash
+uv run mininet-ai run examples/getting-started/experiment.yaml -i
+uv run mininet-ai run examples/getting-started/experiment.yaml --detach
+uv run mininet-ai console              # auto-attaches when one active run exists
+uv run mininet-ai console <run-id>     # attach to a specific run
+```
+
+Controls and keybindings:
+
+- `Tab` / `Shift+Tab`: Cycle active target agent (or switch to `observer` mode
+  when no manual agents exist), updating the composer accent bar and badge.
+- `@`: Autocomplete agents (to route an intent) and topology resources.
+- `/`: Open slash-command menu (`/help`, `/agents`, `/target`, `/topology`,
+  `/state`, `/last`, `/events`, `/pause`, `/resume`, `/cancel`, `/sidebar`,
+  `/copy`, `/detach`, `/stop`, `/exit`).
+- `Ctrl+P`: Open the command palette.
+- `Ctrl+B`: Toggle the live right-hand session sidebar.
+- `Ctrl+O`: Expand or collapse action/delegation details in the last turn.
+- `Ctrl+C`: Clear composer input or dismiss the visual wait — **never** stops
+  or exits the experiment.
+- `Ctrl+D` / `/detach`: Detach from the console while leaving the experiment
+  running in the background.
+- `/stop` / `/exit`: Request graceful shutdown, wait for cleanup verification,
+  and exit.
 
 ## Live inspection and control
 

@@ -72,6 +72,8 @@ class SharedStateStore(Protocol):
         updates: tuple[SharedStateUpdate, ...],
     ) -> tuple[SharedStateChange, ...]: ...
 
+    def inspect_all(self, run_id: str) -> dict[str, dict[str, SharedStateEntry]]: ...
+
     def close(self) -> None: ...
 
 
@@ -228,6 +230,34 @@ class InMemorySharedStateStore:
                 )
             )
         return tuple(changes)
+
+    def inspect_all(self, run_id: str) -> dict[str, dict[str, SharedStateEntry]]:
+        run_namespace = f"run:{run_id}"
+        prefix = f"{run_namespace}:deployment:"
+        result: dict[str, dict[str, SharedStateEntry]] = {}
+        with self._lock:
+            for (stored_namespace, key), (
+                value,
+                version,
+                deleted,
+                updated_by,
+                updated_at,
+            ) in sorted(self._entries.items()):
+                if deleted:
+                    continue
+                if stored_namespace == run_namespace:
+                    label = "run"
+                elif stored_namespace.startswith(prefix):
+                    label = f"deployment:{stored_namespace[len(prefix) :]}"
+                else:
+                    continue
+                result.setdefault(label, {})[key] = SharedStateEntry(
+                    value=value,
+                    version=version,
+                    updatedBy=updated_by,
+                    updatedAt=updated_at,
+                )
+        return result
 
     def close(self) -> None:
         return None
@@ -419,6 +449,43 @@ class SQLiteSharedStateStore:
                     code="state.write.failed",
                 ) from error
         return tuple(changes)
+
+    def inspect_all(self, run_id: str) -> dict[str, dict[str, SharedStateEntry]]:
+        connection = self._require_open()
+        run_namespace = f"run:{run_id}"
+        prefix = f"{run_namespace}:deployment:"
+        result: dict[str, dict[str, SharedStateEntry]] = {}
+        try:
+            with self._lock:
+                rows = connection.execute(
+                    """
+                    SELECT namespace, scope, key, value_json, version, updated_by, updated_at
+                    FROM shared_state
+                    WHERE (namespace = ? OR namespace LIKE ?) AND deleted = 0
+                    ORDER BY namespace, key
+                    """,
+                    (run_namespace, f"{prefix}%"),
+                ).fetchall()
+            for row in rows:
+                namespace = str(row[0])
+                if namespace == run_namespace:
+                    label = "run"
+                elif namespace.startswith(prefix):
+                    label = f"deployment:{namespace[len(prefix) :]}"
+                else:
+                    continue
+                result.setdefault(label, {})[str(row[2])] = SharedStateEntry(
+                    value=json.loads(row[3]),
+                    version=row[4],
+                    updatedBy=row[5],
+                    updatedAt=row[6],
+                )
+        except (sqlite3.Error, ValueError) as error:
+            raise SharedStateError(
+                f"could not read shared state: {error}",
+                code="state.read.failed",
+            ) from error
+        return result
 
     def close(self) -> None:
         with self._lock:

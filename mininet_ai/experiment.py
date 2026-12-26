@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -24,6 +25,7 @@ from mininet_ai.outcomes import CleanupOutcome, OperationFailure, OperationOutco
 from mininet_ai.plugins import ProviderRegistries
 from mininet_ai.runtime.continuous import ContinuousAgentRuntime, ContinuousRuntimeState
 from mininet_ai.runtime.contracts import (
+    AgentLifecycleState,
     ContinuousInvocationRecord,
     ContinuousRuntimeIssue,
     ContinuousRuntimeReport,
@@ -32,7 +34,7 @@ from mininet_ai.runtime.contracts import (
     RuntimeEventType,
     TelemetryPipelineReport,
 )
-from mininet_ai.runtime.events import InMemoryRuntimeEventBus
+from mininet_ai.runtime.events import InMemoryRuntimeEventBus, RuntimeEventSink
 from mininet_ai.runtime.ledger import (
     LedgerEntry,
     LedgerEventSink,
@@ -43,9 +45,14 @@ from mininet_ai.runtime.ledger import (
 )
 from mininet_ai.runtime.state import SharedStateStore
 from mininet_ai.runtime.telemetry import TelemetryPipeline, TelemetryPipelineState
-from mininet_ai.sdk import ExecutionCatalog
+from mininet_ai.sdk import ExecutionCatalog, SharedStateEntry
 from mininet_ai.specification.models import StrictModel
-from mininet_ai.substrates import RunInfo, SubstrateRuntime, TeardownResult
+from mininet_ai.substrates import (
+    RunInfo,
+    RuntimeSnapshot,
+    SubstrateRuntime,
+    TeardownResult,
+)
 
 Clock = Callable[[], datetime]
 EventIdFactory = Callable[[], str]
@@ -98,6 +105,29 @@ class ExperimentRuntimeError(MininetAIError):
         self.operation = OperationOutcome.FAILED
 
 
+class _CompositeEventSink:
+    """Fan out bus events to the ledger and an optional non-fatal observer."""
+
+    def __init__(
+        self,
+        primary: RuntimeEventSink | None,
+        observer: Callable[[RuntimeEvent], None] | None,
+    ) -> None:
+        self._primary = primary
+        self._observer = observer
+
+    def write(self, event: RuntimeEvent) -> None:
+        if self._primary is not None:
+            self._primary.write(event)
+        if self._observer is not None:
+            try:
+                self._observer(event)
+            except Exception:
+                logging.getLogger(__name__).debug(
+                    "runtime event observer failed", exc_info=True
+                )
+
+
 class ExperimentRuntime:
     """Own substrate, agents, telemetry, events, and orderly shutdown."""
 
@@ -118,6 +148,7 @@ class ExperimentRuntime:
         decision_transport: object | None = None,
         monotonic_clock: MonotonicClock = monotonic,
         runtime_issue_listener: Callable[[ContinuousRuntimeIssue], None] | None = None,
+        runtime_event_listener: Callable[[RuntimeEvent], None] | None = None,
     ) -> None:
         self._plan = plan
         self._substrate = substrate
@@ -138,6 +169,7 @@ class ExperimentRuntime:
         self._event_id_factory = event_id_factory
         self._invocation_listener = invocation_listener
         self._runtime_issue_listener = runtime_issue_listener
+        self._runtime_event_listener = runtime_event_listener
         self._lock = Lock()
         self._state = ExperimentRuntimeState.CREATED
         self._run: RunInfo | None = None
@@ -186,6 +218,11 @@ class ExperimentRuntime:
             return self._run
 
     @property
+    def plan(self) -> DeploymentPlan:
+        """Immutable compiled deployment plan owned by this runtime."""
+        return self._plan
+
+    @property
     def agent_ids(self) -> tuple[str, ...]:
         """Compiled instance IDs in deployment-plan order."""
         return tuple(agent.id for agent in self._plan.agents)
@@ -198,6 +235,39 @@ class ExperimentRuntime:
             for agent in self._plan.agents
             if any(trigger.type == "manual" for trigger in agent.triggers)
         )
+
+    def agent_states(self) -> dict[str, AgentLifecycleState]:
+        """Current supervised lifecycle state for every compiled agent."""
+        with self._lock:
+            continuous = self._continuous
+            runtime_state = self._state
+        if continuous is not None:
+            states: dict[str, AgentLifecycleState] = {}
+            for agent in self._plan.agents:
+                try:
+                    states[agent.id] = continuous.agent_state(agent.id)
+                except Exception:
+                    states[agent.id] = AgentLifecycleState.STOPPED
+            return states
+        fallback = {
+            ExperimentRuntimeState.CREATED: AgentLifecycleState.STARTING,
+            ExperimentRuntimeState.STARTING: AgentLifecycleState.STARTING,
+            ExperimentRuntimeState.RUNNING: AgentLifecycleState.RUNNING,
+            ExperimentRuntimeState.STOPPING: AgentLifecycleState.STOPPING,
+            ExperimentRuntimeState.STOPPED: AgentLifecycleState.STOPPED,
+            ExperimentRuntimeState.FAILED: AgentLifecycleState.FAILED,
+        }[runtime_state]
+        return {agent.id: fallback for agent in self._plan.agents}
+
+    def live_topology(self) -> RuntimeSnapshot:
+        """Inspect normalized live substrate resources for this run."""
+        return self._substrate.inspect(self.run.id)
+
+    def live_shared_state(self) -> dict[str, dict[str, SharedStateEntry]]:
+        """Read active shared operational state entries for this run."""
+        if self._shared_state is None:
+            return {}
+        return self._shared_state.inspect_all(self.run.id)
 
     def cancel_bounded_decision(self, agent_id: str) -> bool:
         """Revoke active local admission authority without claiming remote stop."""
@@ -226,11 +296,17 @@ class ExperimentRuntime:
             self._run = run
             self._create_manifest(run)
             self._record_lifecycle("run.starting", {"state": "starting"})
+            ledger_sink = (
+                LedgerEventSink(self._ledger) if self._ledger is not None else None
+            )
+            sink = (
+                _CompositeEventSink(ledger_sink, self._runtime_event_listener)
+                if ledger_sink is not None or self._runtime_event_listener is not None
+                else None
+            )
             event_bus = InMemoryRuntimeEventBus(
                 capacity=self._plan.resource_limits.max_queued_events,
-                sink=(
-                    LedgerEventSink(self._ledger) if self._ledger is not None else None
-                ),
+                sink=sink,
             )
             invoker = OneShotAgentRuntime(
                 self._plan,
